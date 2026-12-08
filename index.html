@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonshadow Feeding (scale)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6b3f">
+<link rel="icon" href="https://lh3.googleusercontent.com/d/1-_nXCyfB8jXG-0Vi3l2JbB54kYlckpW1">
+</head>
+<body style="font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f4f1ea;color:#1d2320">
+<div id="boot" style="padding:24px;font-size:18px">Loading the feeding app…</div>
+<script>
+/*
+ * Moonshadow Feeding: scale screen.
+ * The feeding app itself lives in the Feed Tracker's Apps Script (Index.html). This page loads that same
+ * screen from the sheet and runs it here, outside Apps Script, so it is allowed to use Bluetooth to read
+ * the mixer scale. Calls to the sheet go through the Apps Script data link with this tablet's key.
+ * Setup, once per tablet: open this page with ?key=THE_KEY (Matt has the link). Add ?sim=1 for a pretend scale.
+ */
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbzTHLDMpuC7UGnq8Yin3dSczk1iwJW-MSDw3gXewavtEzyDFj8PvyyLd1z6F2I2DnCDog/exec';
+  var boot = document.getElementById('boot');
+  var q = new URLSearchParams(location.search);
+  if (q.get('key')) {
+    localStorage.setItem('msf_scale_key', q.get('key'));
+    history.replaceState(null, '', location.pathname + (q.get('sim') === '1' ? '?sim=1' : ''));
+  }
+  var KEY = localStorage.getItem('msf_scale_key');
+  var SIM = q.get('sim') === '1';
+  if (!KEY) { boot.innerHTML = 'This tablet hasn’t been set up yet. Open the setup link Matt sent once, then use the home-screen icon.'; return; }
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  // google.script.run, the way the Apps Script page expects it, but over the data link.
+  function installShim(API, KEY, SIM) {
+    window.MSF_SHELL = true; window.MSF_SIM = SIM;
+    function call(fn, args) {
+      var body = JSON.stringify({ k: KEY, fn: fn, args: args });
+      var go = function () { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: body }); };
+      return go().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(go); })   // one retry: Google sometimes drops the first call
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (!d.ok) throw new Error(d.error || 'The sheet said no'); return d.result; });
+    }
+    function runner(ok, fail) {
+      return new Proxy({}, { get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+        if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+        if (name === 'withUserObject') return function () { return runner(ok, fail); };
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          call(String(name), args).then(function (r) { if (ok) ok(r); }, function (e) { if (fail) fail(e); });
+        };
+      } });
+    }
+    window.google = { script: { run: runner(null, null) } };
+  }
+
+  function show(html) {
+    var shim = '<script>(' + installShim.toString() + ')(' + JSON.stringify(API) + ',' + JSON.stringify(KEY) + ',' + JSON.stringify(SIM) + ');<\/script>';
+    html = html.replace(/<head>/i, '<head>' + shim + '<title>Moonshadow Feeding (scale)</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2f6b3f">');
+    document.open(); document.write(html); document.close();
+  }
+
+  var cached = localStorage.getItem('msf_scale_html');
+  var done = false;
+  var timer = setTimeout(function () { if (!done && cached) { done = true; show(cached); } }, 8000);
+  var getHtml = function () { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: KEY, fn: 'html' }) }); };
+  getHtml().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(getHtml); })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      try { localStorage.setItem('msf_scale_html', d.result); } catch (e) {}
+      if (!done) { done = true; clearTimeout(timer); show(d.result); }
+    })
+    .catch(function (err) {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      if (cached) show(cached);
+      else boot.innerHTML = /bad key/.test(String(err && err.message)) ? 'This tablet’s key isn’t right. Open the setup link again.' : 'No signal, and the app hasn’t been loaded on this tablet before. Try again where there’s signal.';
+    });
+})();
+</script>
+</body>
+</html>
