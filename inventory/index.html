@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<script>
+/* Installed (home-screen) mode. On GitHub Pages this same screen runs outside Apps Script, so it talks to the
+ * sheet through the inventory app's data link with this device's key. Inside Apps Script none of this runs.
+ * Setup, once per device: open the page with ?key=THE_KEY&api=DEPLOYMENT_ID (Matt has the link). */
+(function () {
+  if (!/github\.io$|^localhost$|^127\./.test(location.hostname) && location.protocol !== 'file:') return;
+  window.INV_HOSTED = true;
+  var q = new URLSearchParams(location.search);
+  if (q.get('key')) localStorage.setItem('inv_key', q.get('key'));
+  if (q.get('api')) localStorage.setItem('inv_api', /^https:/.test(q.get('api')) ? q.get('api') : 'https://script.google.com/macros/s/' + q.get('api') + '/exec');
+  if (q.get('key') || q.get('api')) history.replaceState(null, '', location.pathname);
+  var KEY = localStorage.getItem('inv_key'), API = localStorage.getItem('inv_api');
+  var head = document.head || document.getElementsByTagName('head')[0];
+  [['link', { rel: 'manifest', href: 'manifest.webmanifest' }], ['link', { rel: 'icon', href: 'icons/favicon-48.png' }],
+   ['link', { rel: 'apple-touch-icon', href: 'icons/apple-touch-icon.png' }], ['meta', { name: 'theme-color', content: '#1d2b22' }],
+   ['meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }], ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }]]
+    .forEach(function (t) { var el = document.createElement(t[0]); for (var k in t[1]) el.setAttribute(k, t[1][k]); head.appendChild(el); });
+  document.title = 'Moonshadow Feed Inventory';
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  function call(fn, args) {
+    if (!KEY || !API) return Promise.reject(new Error('This device isn\'t set up yet. Open the setup link Matt sent once, then use the home-screen icon.'));
+    var body = JSON.stringify({ k: KEY, fn: fn, args: args });
+    var go = function () { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: body }); };
+    return go().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(go); }) // one retry: Google sometimes drops the first call
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error(/bad key/.test(d.error) ? 'This device\'s key isn\'t right. Open the setup link again.' : (d.error || 'The sheet said no')); return d.result; })
+      .then(function (r) { if (fn === 'getData') try { localStorage.setItem('inv_data', JSON.stringify(r)); } catch (e) {} return r; },
+        function (e) { // no signal: show the last copy this device saw (read only)
+          var c = fn === 'getData' && KEY && localStorage.getItem('inv_data');
+          if (c && !/key/.test(e.message)) { var d = JSON.parse(c); d.offline = true; return d; }
+          throw e;
+        });
+  }
+  function runner(ok, fail) {
+    return new Proxy({}, { get: function (_, name) {
+      if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+      if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      if (name === 'withUserObject') return function () { return runner(ok, fail); };
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        call(String(name), args).then(function (r) { if (ok) ok(r); }, function (e) { if (fail) fail(e); });
+      };
+    } });
+  }
+  window.google = { script: { run: runner(null, null) } };
+})();
+</script>
+<style>
+  :root{--bg:#f4f1ea;--card:#fff;--ink:#22201b;--mute:#6f6a5f;--line:#ddd6c8;--ok:#2f7d4f;--warn:#c98a12;--bad:#c0392b;--accent:#1f4e79}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#1d2b22;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;flex:1}
+  header .logo{width:38px;height:38px;flex:none}
+  .grain{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+  /* fill animations: bins and grain bins rise, farm mixes drop in by the batch */
+  @keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  .rise{transform-box:fill-box;transform-origin:50% 100%;animation:rise 1.2s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes drop{0%{transform:translateY(-120px);opacity:0}55%{opacity:1}80%{transform:translateY(3px)}100%{transform:none;opacity:1}}
+  .lay{animation:drop .55s ease-out both}
+  @media (prefers-reduced-motion:reduce){.rise,.lay{animation:none}}
+  header .asof{font-size:13px;opacity:.8}
+  nav{display:flex;gap:4px;padding:8px 12px 0;background:#1d2b22}
+  nav button{flex:1;max-width:180px;border:0;border-radius:8px 8px 0 0;padding:10px;font-size:15px;background:#33463a;color:#dfe8e1;cursor:pointer}
+  nav button.on{background:var(--bg);color:var(--ink);font-weight:600}
+  main{padding:14px;max-width:1200px;margin:0 auto}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 4px 8px}
+  .grid{display:grid;gap:12px}
+  .bunkers{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .bins{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;transition:box-shadow .15s}
+  .card:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  .card .nm{font-weight:600;font-size:15px}
+  .card .big{font-size:20px;font-weight:700;margin-top:2px}
+  .card .sub{font-size:12.5px;color:var(--mute);line-height:1.45}
+  .pill{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:10px;margin-top:4px;font-weight:600}
+  .pill.ok{background:#e2f1e7;color:var(--ok)} .pill.warn{background:#fbefd6;color:#8a5d06} .pill.bad{background:#f8dedb;color:var(--bad)} .pill.mute{background:#eee;color:#777}
+  .bins .card{text-align:center}
+  .card svg{display:block;width:100%;height:auto}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;max-width:620px}
+  label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+  input,select,textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid #cfc7b6;border-radius:8px;background:#fff}
+  .row{display:flex;gap:10px} .row>div{flex:1}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:11px 16px;font-size:16px;cursor:pointer;margin-top:14px}
+  .btn.sec{background:#e7e2d6;color:var(--ink)}
+  .btn:disabled{opacity:.5}
+  .calc{background:#f6f3ec;border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14.5px;line-height:1.6}
+  .calc b{font-size:16px}
+  .seg{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap} .seg button{flex:1;border:1px solid #cfc7b6;background:#fff;border-radius:8px;padding:8px;font-size:14px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:8px} td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left} th{color:var(--mute);font-weight:500}
+  .msg{margin-top:10px;font-size:14px} .msg.err{color:var(--bad)} .msg.good{color:var(--ok)}
+  .toggle{font-size:13px;color:var(--accent);cursor:pointer;margin:6px 4px;display:inline-block}
+  .loading{padding:40px;text-align:center;color:var(--mute)}
+  .note{font-size:12.5px;color:var(--mute);margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chip{font-size:12px;background:#f1ede4;border-radius:6px;padding:3px 7px}.brow{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr 28px;gap:6px;align-items:center;margin-top:6px}.brow input{padding:7px 6px;font-size:15px}.brow .t{font-size:13.5px;text-align:right}.x{border:0;background:none;font-size:18px;color:#999;cursor:pointer}@media(max-width:560px){.brow{grid-template-columns:1fr 1fr 1fr .9fr 24px;row-gap:4px;margin-top:10px}.brow>input:first-child{grid-column:1/-1;font-weight:600}.brow.sub>span:first-child{display:none}}.neg{color:var(--bad)} .pos{color:var(--ok)}
+</style>
+</head>
+<body>
+<header><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><mask id="lgm"><circle cx="158" cy="150" r="64" fill="#fff"/><circle cx="186" cy="130" r="58" fill="#000"/></mask><rect width="512" height="512" rx="112" fill="#2a4535"/><circle cx="158" cy="150" r="64" fill="#f3e7c6" mask="url(#lgm)"/><g stroke="#9aa6ad" stroke-width="12" stroke-linecap="round"><line x1="204" y1="336" x2="188" y2="426"/><line x1="328" y1="336" x2="344" y2="426"/></g><path d="M196 214H336V338L282 392H250L196 338Z" fill="#dfe5e8" stroke="#6f7a80" stroke-width="8"/><path d="M200 282H332V336L280 388H252L200 336Z" fill="#d9a92c"/><path d="M184 216L266 160L348 216Z" fill="#c4ccd1" stroke="#6f7a80" stroke-width="8" stroke-linejoin="round"/><line x1="120" y1="430" x2="412" y2="430" stroke="#6fa255" stroke-width="14" stroke-linecap="round"/></svg><h1>Moonshadow Feed Inventory</h1><span class="asof" id="asof"></span><button class="btn sec" style="margin:0;padding:6px 12px;font-size:14px" onclick="load()">Refresh</button></header>
+<nav><button id="t-inv" class="on" onclick="tab('inv')">Inventory</button><button id="t-har" onclick="tab('har')">Harvest</button><button id="t-rec" onclick="tab('rec')">Reconcile</button></nav>
+<main>
+  <section id="inv"><div class="loading">Loading the Feed Inventory Tracker…</div></section>
+  <section id="har" hidden></section>
+  <section id="rec" hidden></section>
+</main>
+<script>
+var D = null, showAll = false, recFeed = null, recMethod = null;
+var FORAGE_COLOR = {'Corn Silage':'#b9b23a','Haylage':'#5f8f3a','Oat Silage':'#8a9a46','Snaplage':'#d4a72c','Straw':'#e3c77a'};
+var BIN_DAYS_FULL = 60;   // a bin draws full at 60 days of feed
+var MIX_DAYS_FULL = 10;   // farm mixes are made every few days, so a tote draws full at 10 days
+var DEFAULT_DENSITY = {'Corn Silage':15,'Haylage':14,'Oat Silage':14,'Snaplage':20}; // fallback only; the server keeps the real setup
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function f1(n){return n==null?'–':Number(n).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})}
+function f0(n){return n==null?'–':Math.round(n).toLocaleString()}
+function prettyDate(s){if(!s)return'';var p=s.split('-');var d=new Date(+p[0],p[1]-1,+p[2]);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
+function isForage(f){return f.basis==='DM'}
+function onHand(f){return isForage(f)?f.onDM:f.onAF}
+function use(f){return isForage(f)?f.useDM:f.useAF}
+function unit(f){return isForage(f)?'t DM':'t'}
+function statusClass(f){var s=f.status||'';if(/negative/i.test(s)||(onHand(f)!=null&&onHand(f)<0))return'bad';if(/order now|runs out|check/i.test(s))return'warn';if(/not in use|no count/i.test(s))return'mute';return'ok'}
+function hidden(f){return !showAll && ((/not in use/i.test(f.status)&&!(onHand(f)>0.05)) || f.name==='Universal Premix')}
+
+function tab(t){['inv','har','rec'].forEach(function(k){$(k).hidden=k!==t;$('t-'+k).classList.toggle('on',k===t)});if(t==='har')drawHarvest();if(t==='rec')drawRec();}
+
+function load(){
+  $('asof').textContent='Loading…';
+  google.script.run.withSuccessHandler(function(d){D=d;$('asof').textContent=(d.offline?'No signal: saved copy, ':'')+'On hand at end of '+prettyDate(d.asOf);drawInv();if(!$('har').hidden)drawHarvest();if(!$('rec').hidden)drawRec();})
+    .withFailureHandler(function(e){$('asof').textContent='';$('inv').innerHTML='<div class="loading msg err">Couldn\'t read the sheet: '+esc(e.message)+'</div>'}).getData();
+}
+
+/* ---------- pictures ---------- */
+function bunkerSvg(f){
+  var start=(f.lastCount||0)+(f.received||0), on=onHand(f)||0;
+  var pct=start>0?Math.max(0,Math.min(1,on/start)):0, col=FORAGE_COLOR[f.name]||'#9a9a50';
+  var W=260,H=125,floor=105,maxH=70,h=maxH*pct,len=40+170*pct;
+  if(f.name==='Straw') return baleSvg(pct,col);
+  var x0=30, top=floor-h;
+  // silage pile: flat top running back from the face, ramp down at the far end
+  var pile=pct>0?'<path d="M'+x0+' '+floor+' L'+x0+' '+(top+4)+' Q'+x0+' '+top+' '+(x0+6)+' '+top+' L'+(x0+len)+' '+top+' L'+(x0+len+Math.max(12,h*0.9))+' '+floor+' Z" fill="'+col+'" stroke="rgba(0,0,0,.25)"/>'
+     +'<path d="M'+(x0+len)+' '+top+' L'+(x0+len+Math.max(12,h*0.9))+' '+floor+'" stroke="#2b2b2b" stroke-width="3" opacity=".55"/>' :'';
+  return '<svg viewBox="0 0 '+W+' '+H+'">'
+   +'<rect x="0" y="'+floor+'" width="'+W+'" height="'+(H-floor)+'" fill="#bdb3a0"/>'
+   +'<polygon points="'+(x0-6)+','+floor+' '+(x0-6)+','+(floor-maxH-6)+' '+(W-6)+','+(floor-maxH-6)+' '+(W-6)+','+floor+'" fill="#e4e0d7"/>' // back wall
+   +pile
+   +'<rect x="'+(x0-14)+'" y="'+(floor-maxH-10)+'" width="10" height="'+(maxH+10)+'" fill="#9d978b"/>'
+   +'<text x="'+(W-8)+'" y="16" text-anchor="end" font-size="13" fill="#6f6a5f">'+Math.round(pct*100)+'% left</text>'
+   +'</svg>';
+}
+function baleSvg(pct,col){
+  var cols=8,rows=3,total=cols*rows,n=Math.round(total*pct),s='';
+  for(var i=0;i<total;i++){var r=Math.floor(i/cols),c=i%cols,x=14+c*29,y=96-(r+1)*26;
+    s+='<rect x="'+x+'" y="'+y+'" width="27" height="24" rx="4" fill="'+(i<n?col:'#efebe3')+'" stroke="'+(i<n?'#b89a4c':'#ddd6c8')+'"/>';}
+  return '<svg viewBox="0 0 260 120"><rect x="0" y="96" width="260" height="24" fill="#bdb3a0"/>'+s+'<text x="248" y="14" text-anchor="end" font-size="13" fill="#6f6a5f">'+Math.round(pct*100)+'% left</text></svg>';
+}
+function cid(p,f){return p+String(f.name).replace(/\W/g,'')}
+function binLevel(f,full){var on=onHand(f),d=f.days,u=use(f);
+  if(on==null||on<=0)return 0; if(u>0&&d!=null)return Math.min(1,d/(full||BIN_DAYS_FULL)); return 0.5}
+function binColor(f){return {ok:'#5f9f6f',warn:'#e0a530',bad:'#d0564a',mute:'#b9b4aa'}[statusClass(f)]}
+function warnMark(f,x,y){var on=onHand(f);return on!=null&&on<0?'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="22" fill="#c0392b" font-weight="700">!</text>':''}
+/* Purchased commodities: tall hopper bin on legs, cone roof and cone bottom. */
+function binSvg(f){
+  var pct=binLevel(f), col=binColor(f), id=cid('b',f);
+  var x=22,w=76,top=44,wall=124,cone=152,lvl=cone-(cone-top)*pct, ribs='';
+  var shape='M'+x+' '+top+' H'+(x+w)+' V'+wall+' L'+(x+w/2+7)+' '+cone+' H'+(x+w/2-7)+' L'+x+' '+wall+' Z';
+  for(var y=top+10;y<wall;y+=10) ribs+='<line x1="'+x+'" x2="'+(x+w)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(0,0,0,.08)"/>';
+  return '<svg viewBox="0 0 120 180">'
+   +'<defs><clipPath id="'+id+'"><path d="'+shape+'"/></clipPath></defs>'
+   +'<g stroke="#7c868d" stroke-width="3" stroke-linecap="round"><line x1="'+(x+3)+'" y1="'+wall+'" x2="'+(x-4)+'" y2="172"/><line x1="'+(x+w-3)+'" y1="'+wall+'" x2="'+(x+w+4)+'" y2="172"/><line x1="'+(x+22)+'" y1="'+(wall+12)+'" x2="'+(x+20)+'" y2="172"/><line x1="'+(x+w-22)+'" y1="'+(wall+12)+'" x2="'+(x+w-20)+'" y2="172"/></g>'
+   +'<path d="'+shape+'" fill="#dde2e5"/>'
+   +(pct>0?'<g clip-path="url(#'+id+')"><rect class="rise" x="'+x+'" y="'+lvl+'" width="'+w+'" height="'+(cone-lvl)+'" fill="'+col+'"/></g>':'')
+   +ribs+'<path d="'+shape+'" fill="none" stroke="#7c868d" stroke-width="1.5"/>'
+   +'<polygon points="'+(x-5)+','+(top+1)+' 60,14 '+(x+w+5)+','+(top+1)+'" fill="#a9b2b8" stroke="#7c868d" stroke-linejoin="round"/>'
+   +'<rect x="55" y="9" width="10" height="7" rx="1.5" fill="#8d989f"/>'
+   +'<rect x="55" y="'+cone+'" width="10" height="7" fill="#7c868d"/>'
+   +warnMark(f,60,100)
+   +'<line x1="8" x2="112" y1="174" y2="174" stroke="#bdb3a0" stroke-width="4"/>'
+   +'</svg>';
+}
+/* Home-grown grain: wide, short corrugated bin, flat bottom on a concrete pad. Fill = what's left of the last count + received. */
+var GRAIN_COLOR={'Corn Grain':'#e2b324','Roasted Soybeans':'#b98a4b'};
+function grainLevel(f){var start=(f.lastCount||0)+(f.received||0),on=onHand(f)||0;return start>0?Math.max(0,Math.min(1,on/start)):binLevel(f)}
+function grainBinSvg(f){
+  var pct=grainLevel(f), col=GRAIN_COLOR[f.name]||'#d4a72c', id=cid('g',f);
+  var x=18,w=164,top=62,bot=138,h=(bot-top)*pct,lvl=bot-h,peak=Math.min(10,h), ribs='', seams='';
+  for(var y=top+6;y<bot;y+=6) ribs+='<line x1="'+x+'" x2="'+(x+w)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(0,0,0,.09)"/>';
+  for(var sx=x+20;sx<x+w;sx+=20) seams+='<line x1="'+sx+'" x2="'+sx+'" y1="'+top+'" y2="'+bot+'" stroke="rgba(0,0,0,.05)"/>';
+  return '<svg viewBox="0 0 200 160">'
+   +'<defs><clipPath id="'+id+'"><rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+(bot-top)+'"/></clipPath></defs>'
+   +'<rect x="6" y="'+bot+'" width="188" height="9" rx="2" fill="#cfc9bd"/>'
+   +'<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+(bot-top)+'" fill="#e6e9eb"/>'
+   +(pct>0?'<g clip-path="url(#'+id+')"><path class="rise" d="M'+x+' '+bot+' V'+lvl+' Q'+(x+w/2)+' '+(lvl-peak*2)+' '+(x+w)+' '+lvl+' V'+bot+' Z" fill="'+col+'"/></g>':'')
+   +ribs+seams+'<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+(bot-top)+'" fill="none" stroke="#7c868d" stroke-width="1.5"/>'
+   +'<polygon points="'+(x-6)+','+(top+1)+' 100,30 '+(x+w+6)+','+(top+1)+'" fill="#b4bcc1" stroke="#7c868d" stroke-linejoin="round"/>'
+   +'<rect x="92" y="24" width="16" height="8" rx="2" fill="#8d989f" stroke="#7c868d"/>'
+   +'<rect x="'+(x+w-30)+'" y="'+(bot-22)+'" width="16" height="22" rx="1" fill="#c3c9cd" stroke="#7c868d"/>'   // door
+   +'<g stroke="#7c868d" stroke-width="1.5"><line x1="'+(x+12)+'" y1="'+(top-4)+'" x2="'+(x+12)+'" y2="'+bot+'"/><line x1="'+(x+20)+'" y1="'+(top-4)+'" x2="'+(x+20)+'" y2="'+bot+'"/></g>'  // ladder
+   +'<text x="196" y="14" text-anchor="end" font-size="13" fill="#6f6a5f">'+Math.round(pct*100)+'% left</text>'
+   +warnMark(f,100,110)
+   +'</svg>';
+}
+/* Farm mixes: square tote with a flat lid. Fill shows as batches dropping in, one layer at a time. */
+function mixSvg(f){
+  var pct=binLevel(f,MIX_DAYS_FULL), col=binColor(f), id=cid('m',f);
+  var x=18,y=40,w=88,h=108,d=14,ix=x+4,iy=y+4,iw=w-8,ih=h-8,n=8,lh=ih/n,full=pct*n,lays='';
+  for(var i=0;i<Math.ceil(full);i++){var part=Math.min(1,full-i),hh=lh*part,yy=iy+ih-lh*i-hh;
+    lays+='<rect class="lay" style="animation-delay:'+(i*0.14).toFixed(2)+'s" x="'+ix+'" y="'+yy.toFixed(1)+'" width="'+iw+'" height="'+(hh+0.5).toFixed(1)+'" fill="'+col+'" opacity="'+(i%2?0.85:1)+'" stroke="rgba(0,0,0,.12)"/>';}
+  return '<svg viewBox="0 0 130 175">'
+   +'<defs><clipPath id="'+id+'"><rect x="'+ix+'" y="'+iy+'" width="'+iw+'" height="'+ih+'"/></clipPath></defs>'
+   +'<polygon points="'+(x+w)+','+y+' '+(x+w+d)+','+(y-d)+' '+(x+w+d)+','+(y+h-d)+' '+(x+w)+','+(y+h)+'" fill="#c3cacf" stroke="#7c868d"/>'   // side
+   +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#eef0f1" stroke="#7c868d" stroke-width="1.5"/>'
+   +'<rect x="'+ix+'" y="'+iy+'" width="'+iw+'" height="'+ih+'" fill="#e2e6e8"/>'
+   +'<g clip-path="url(#'+id+')">'+lays+'</g>'
+   +'<polygon points="'+(x-3)+','+y+' '+(x+d-3)+','+(y-d)+' '+(x+w+d+3)+','+(y-d)+' '+(x+w+3)+','+y+'" fill="#9aa4aa" stroke="#7c868d" stroke-linejoin="round"/>'   // flat lid
+   +'<rect x="'+(x-3)+'" y="'+(y-2)+'" width="'+(w+6)+'" height="5" fill="#8d989f"/>'
+   +'<g fill="#8d989f"><rect x="'+(x-1)+'" y="'+y+'" width="4" height="'+h+'"/><rect x="'+(x+w-3)+'" y="'+y+'" width="4" height="'+h+'"/></g>'
+   +'<rect x="'+(x-4)+'" y="'+(y+h)+'" width="'+(w+d+6)+'" height="7" fill="#a98b5c"/>'   // pallet
+   +'<g fill="#8a6f45"><rect x="'+x+'" y="'+(y+h+7)+'" width="12" height="6"/><rect x="'+(x+w/2)+'" y="'+(y+h+7)+'" width="12" height="6"/><rect x="'+(x+w+d-12)+'" y="'+(y+h+7)+'" width="12" height="6"/></g>'
+   +warnMark(f,x+w/2,y+h/2+8)
+   +'</svg>';
+}
+
+function bunkerChips(f){var b=D.bunkers[f.name];if(!b||!b.bunkers||b.bunkers.length<2&&!b.bunkers[0].t)return'';
+  return '<div class="chips">'+b.bunkers.map(function(x){return '<span class="chip">'+esc(x.name)+(x.t!=null&&x.t!==''?': <b>'+f0(x.t)+' t DM</b> <span class="sub">'+esc(prettyDate(x.date))+'</span>':'')+'</span>'}).join('')+'</div>'
+   +(b.bunkers.some(function(x){return x.t!=null&&x.t!==''})?'<div class="sub">Bunker amounts are from the last measurement.</div>':'');}
+/* ---------- Inventory tab ---------- */
+function drawInv(){
+  var forages=D.feeds.filter(function(f){return isForage(f)&&!hidden(f)});
+  var mixes=D.feeds.filter(function(f){return f.type==='Mix'&&!hidden(f)});
+  var grain=D.feeds.filter(function(f){return !isForage(f)&&f.type==='Home-grown'&&!hidden(f)});
+  var bins=D.feeds.filter(function(f){return !isForage(f)&&f.type!=='Mix'&&f.type!=='Home-grown'&&!hidden(f)});
+  var h='<h2>Forages (bunkers and stack)</h2><div class="grid bunkers">'+forages.map(function(f){
+    return '<div class="card" onclick="openRec(\''+esc(f.name)+'\')"><div class="nm">'+esc(f.name)+'</div>'+bunkerSvg(f)
+     +'<div class="big">'+f0(f.onDM)+' t DM <span class="sub">('+f0(f.onAF)+' t as-fed)</span></div>'
+     +'<div class="sub">'+(use(f)?f1(f.useDM)+' t DM a day'+(f.days!=null?' · '+f0(f.days)+' days left':''):'Not being fed')
+     +'<br>Counted '+f0(f.lastCount)+' t on '+prettyDate(f.lastCountDate)+(f.received?' + '+f1(f.received)+' t in':'')+'</div>'
+     +'<span class="pill '+statusClass(f)+'">'+esc(f.status||'OK')+'</span>'+bunkerChips(f)+'</div>';}).join('')+'</div>';
+  function binCards(list,pic){return list.map(function(f){var on=onHand(f);
+    return '<div class="card" onclick="openRec(\''+esc(f.name)+'\')"><div class="nm">'+esc(f.name)+'</div>'+(pic||binSvg)(f)
+     +'<div class="big'+(on<0?' neg':'')+'">'+(on==null?'Empty':f1(on)+' t')+'</div>'
+     +'<div class="sub">'+(use(f)?f1(f.useAF)+' t/day'+(f.days!=null?' · '+f0(f.days)+' days':''):'Not being fed')
+     +(f.onOrder?'<br>'+f1(f.onOrder)+' t on order':'')+'</div>'
+     +'<span class="pill '+statusClass(f)+'">'+esc(on!=null&&on<0?'Negative: batches not logged?':(f.status||'OK'))+'</span></div>';}).join('')}
+  if(grain.length)h+='<h2>Home-grown grain (bins)</h2><div class="grid grain">'+binCards(grain,grainBinSvg)+'</div>';
+  h+='<h2>Commodities (bins)</h2><div class="grid bins">'+binCards(bins)+'</div>';
+  h+='<h2>Farm mixes</h2><div class="grid bins">'+binCards(mixes,mixSvg)+'</div>';
+  h+='<span class="toggle" onclick="showAll=!showAll;drawInv()">'+(showAll?'Hide feeds not in use':'Show feeds not in use')+'</span>';
+  h+='<div class="note">Bunkers fill by what\'s left of the last count plus harvests since. Home-grown grain bins fill the same way. Commodity bins fill by days of feed (full = '+BIN_DAYS_FULL+' days), farm mixes too (full = '+MIX_DAYS_FULL+' days). Tap any feed to reconcile it. Numbers come straight from the Inventory tab.</div>';
+  $('inv').innerHTML=h;
+}
+
+/* ---------- Harvest tab ---------- */
+function harvestFeeds(){return D.feeds.filter(function(f){return f.type==='Home-grown'||f.basis==='DM'})}
+function drawHarvest(){
+  if(!D)return;
+  var opts=harvestFeeds().map(function(f){return '<option>'+esc(f.name)+'</option>'}).join('');
+  var locs={};Object.keys(D.bunkers).forEach(function(k){(D.bunkers[k].bunkers||[]).forEach(function(b){locs[b.name]=1})});D.harvest.forEach(function(r){if(r[1])locs[r[1]]=1});
+  var h='<div class="panel"><b>Enter a harvest</b>'
+   +'<div class="row"><div><label>Date</label><input type="date" id="h-date" value="'+D.today+'" max="'+D.today+'"></div><div><label>Feed</label><select id="h-feed" onchange="hDefaults()">'+opts+'</select></div></div>'
+   +'<div class="row"><div><label>Bunker / location</label><input id="h-loc" list="h-locs" placeholder="e.g. Bunker 2"><datalist id="h-locs">'+Object.keys(locs).map(function(l){return '<option value="'+esc(l)+'">'}).join('')+'</datalist></div><div><label>Cut / field</label><input id="h-cut" placeholder="e.g. 1st cut, home quarter"></div></div>'
+   +'<div class="row"><div><label>Dry tonnes (t DM)</label><input type="number" inputmode="decimal" id="h-t" oninput="hCalc()"></div><div><label>DM % at harvest (optional)</label><input type="number" inputmode="decimal" id="h-dm" oninput="hCalc()"></div></div>'
+   +'<label>Notes</label><input id="h-notes">'
+   +'<div class="calc" id="h-calc"></div>'
+   +'<button class="btn" id="h-save" onclick="saveHarvest()">Save to Harvest tab</button><div class="msg" id="h-msg"></div></div>';
+  h+='<h2>Recent harvest entries</h2>'+(D.harvest.length?'<table><tr><th>Date</th><th>Location</th><th>Feed</th><th>Cut</th><th>t DM</th><th>DM %</th></tr>'
+    +D.harvest.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td>'+f1(r[4])+'</td><td>'+(r[5]?Math.round(r[5]*1000)/10+'%':'')+'</td></tr>'}).join('')+'</table>':'<div class="note">None yet.</div>');
+  $('har').innerHTML=h; hDefaults();
+}
+function feedBy(n){for(var i=0;i<D.feeds.length;i++)if(D.feeds[i].name===n)return D.feeds[i]}
+function hDefaults(){hCalc()}
+function hCalc(){var t=+$('h-t').value,dm=+$('h-dm').value,f=feedBy($('h-feed').value);
+  if(!(t>0)){$('h-calc').innerHTML='Enter the dry tonnes. DM % is only kept as a record.';return}
+  $('h-calc').innerHTML='Adds <b>'+f1(t)+' t DM</b> to '+esc(f.name)+(dm>0?' (about '+f0(t/dm*100)+' t as-fed at '+dm+'% DM)':'')
+   +(f&&f.useDM?'<br>About <b>'+f0(t/f.useDM)+' days</b> at today\'s feeding rate':'');}
+function saveHarvest(){
+  var h={date:$('h-date').value,feed:$('h-feed').value,bunker:$('h-loc').value,cut:$('h-cut').value,dmT:$('h-t').value,dmPct:$('h-dm').value,notes:$('h-notes').value};
+  $('h-save').disabled=true;$('h-msg').className='msg';$('h-msg').textContent='Saving…';
+  google.script.run.withSuccessHandler(function(r){$('h-save').disabled=false;$('h-msg').className='msg good';$('h-msg').textContent='Saved on Harvest row '+r.row+'.';load();})
+   .withFailureHandler(function(e){$('h-save').disabled=false;$('h-msg').className='msg err';$('h-msg').textContent=e.message}).addHarvest(h);
+}
+
+/* ---------- Reconcile tab ---------- */
+function openRec(n){recFeed=n;recMethod=null;tab('rec')}
+function methodsFor(f){if(isForage(f)&&f.name!=='Straw')return[['size','Bunker size'],['t','Tonnes DM']];
+  if(f.name==='Corn Grain'||f.name==='Roasted Soybeans')return[['bu','Bushels'],['t','Tonnes']];return[['t',isForage(f)?'Tonnes DM':'Tonnes']]}
+function drawRec(){
+  if(!D)return;
+  var list=D.feeds.filter(function(f){return !hidden(f)||f.name===recFeed});
+  if(!recFeed)recFeed=list[0].name; var f=feedBy(recFeed); var ms=methodsFor(f); if(!recMethod||!ms.some(function(m){return m[0]===recMethod}))recMethod=ms[0][0];
+  var setup=D.bunkers[f.name]||{density:DEFAULT_DENSITY[f.name]||15,bunkers:[{name:f.name}]};
+  if(!WORK||WORK.feed!==f.name)WORK={feed:f.name,density:setup.density||15,bunkers:setup.bunkers.map(function(b){return{name:b.name,length:'',width:b.width||'',height:''}})};
+  var h='<div class="panel"><b>Reconcile a feed</b><div class="note">Enter what you measured or estimate is there. The app shows the difference from the tracker, and you can save it as a count. A count resets the tracker to your number from that day on.</div>'
+   +'<div class="row"><div><label>Feed</label><select id="r-feed" onchange="recFeed=this.value;recMethod=null;drawRec()">'+list.map(function(x){return '<option'+(x.name===recFeed?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div>'
+   +'<div><label>Count date</label><input type="date" id="r-date" value="'+D.today+'" max="'+D.today+'" onchange="rCalc()"></div></div>'
+   +'<label>How did you measure it?</label><div class="seg">'+ms.map(function(m){return '<button class="'+(m[0]===recMethod?'on':'')+'" onclick="recMethod=\''+m[0]+'\';drawRec()">'+m[1]+'</button>'}).join('')+'</div>';
+  if(recMethod==='size') h+='<div class="note" style="margin-top:10px">Measure each bunker that has feed in it (leave empty ones blank). Feet: length left × width × average height.</div>'
+     +'<div class="brow sub"><span>Bunker</span><span>Length</span><span>Width</span><span>Avg height</span><span style="text-align:right">t DM</span><span></span></div>'
+     +WORK.bunkers.map(function(b,i){return '<div class="brow"><input value="'+esc(b.name)+'" oninput="WORK.bunkers['+i+'].name=this.value;rCalc()">'
+       +['length','width','height'].map(function(k){return '<input type="number" inputmode="decimal" value="'+esc(b[k])+'" oninput="WORK.bunkers['+i+'].'+k+'=this.value;rCalc()">'}).join('')
+       +'<span class="t" id="bt'+i+'"></span><button class="x" title="Remove" onclick="WORK.bunkers.splice('+i+',1);drawRec()">×</button></div>'}).join('')
+     +'<span class="toggle" onclick="WORK.bunkers.push({name:\'New bunker\',length:\'\',width:\'\',height:\'\'});drawRec()">+ Add a bunker</span>'
+     +'<div class="row"><div><label>Packing density (lb DM / ft³)</label><input type="number" inputmode="decimal" id="r-den" value="'+esc(WORK.density)+'" oninput="WORK.density=this.value;rCalc()"></div><div></div></div>'
+     +'<div class="note">Density is a starting guess (about 14–16 lb DM/ft³ for well-packed silage and haylage, higher for snaplage). Change it if you know yours. Bunker names, widths and density are remembered for next time.</div>';
+  else if(recMethod==='bu') h+='<label>Bushels</label><input type="number" inputmode="decimal" id="r-bu" oninput="rCalc()">';
+  else h+='<label>'+(isForage(f)?'Tonnes DM':'Tonnes')+'</label><input type="number" inputmode="decimal" id="r-t" oninput="rCalc()">';
+  h+='<div class="calc" id="r-calc"></div><button class="btn" id="r-save" onclick="saveCount()" disabled>Save as a count</button><div class="msg" id="r-msg"></div></div>';
+  h+='<h2>Recent counts</h2><table><tr><th>Date</th><th>Feed</th><th>Counted</th><th>Bushels</th></tr>'+D.counts.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+(r[2]===''?'':f1(r[2]))+'</td><td>'+(r[3]===''?'':f0(r[3]))+'</td></tr>'}).join('')+'</table>';
+  $('rec').innerHTML=h; rCalc();
+}
+function daysBetween(a,b){var p=a.split('-'),q=b.split('-');return Math.round((Date.UTC(q[0],q[1]-1,q[2])-Date.UTC(p[0],p[1]-1,p[2]))/864e5)}
+var REC=null, WORK=null;
+function rCalc(){
+  var f=feedBy(recFeed),meas=null,detail='';
+  if(recMethod==='size'){var d=+WORK.density,parts=[],sum=0,any=false;
+    WORK.bunkers.forEach(function(b,i){var l=+b.length,w=+b.width,hh=+b.height,t=null;
+      if(l>0&&w>0&&hh>0&&d>0){t=l*w*hh*d/2204.62;sum+=t;any=true;parts.push(b.name+' '+l+'×'+w+'×'+hh+' ft = '+f1(t)+' t');}
+      b.t=t;var el=$('bt'+i);if(el)el.textContent=t==null?'':f1(t);});
+    if(any){meas=sum;detail=parts.join('; ')+' at '+d+' lb DM/ft³';}}
+  else if(recMethod==='bu'){var bu=+$('r-bu').value;if($('r-bu').value!==''&&bu>=0){var lb=f.name==='Roasted Soybeans'?60:52;meas=bu*lb/2204.62;detail=f0(bu)+' bu at '+lb+' lb/bu';}}
+  else {var t=$('r-t').value;if(t!==''&&+t>=0){meas=+t;detail='Entered '+t+' '+unit(f);}}
+  // tracker figure at the start of the count date (a count on a day is read as before that day's feeding)
+  var date=$('r-date').value, back=Math.max(0,daysBetween(date,D.asOf))+1;
+  var track=(onHand(f)||0)+(use(f)||0)*back, approx=back>1;
+  var html='Tracker on the morning of '+prettyDate(date)+': <b>'+f1(track)+' '+unit(f)+'</b>'+(approx?' (estimated from today\'s use)':'');
+  REC=null;
+  if(meas!=null){var v=meas-track,pc=track?v/track*100:null,u=use(f);
+    html+='<br>Your figure: <b>'+f1(meas)+' '+unit(f)+'</b> <span class="note">('+esc(detail)+')</span>'
+      +'<br>Difference: <b class="'+(v<0?'neg':'pos')+'">'+(v>=0?'+':'')+f1(v)+' '+unit(f)+'</b>'+(pc!=null?' ('+(v>=0?'+':'')+f1(pc)+'%)':'')
+      +(u?' = '+(v>=0?'+':'')+f1(v/u)+' days of feed':'')
+      +'<br>'+(Math.abs(v)<0.05?'Matches the tracker.':(v<0?'Less on hand than the tracker thinks.':'More on hand than the tracker thinks.'));
+    REC={date:date,feed:f.name,tonnes:recMethod==='bu'?'':meas,bushels:recMethod==='bu'?+$('r-bu').value:'',
+      note:'Method: '+detail+'. Tracker had '+f1(track)+' '+unit(f)+', difference '+(v>=0?'+':'')+f1(v)+'.'};
+    if(recMethod==='size')REC.setup={density:+WORK.density,bunkers:WORK.bunkers.map(function(b){return{name:b.name,width:b.width,length:b.length,height:b.height,t:b.t==null?'':Math.round(b.t*10)/10,date:date}})};}
+  $('r-calc').innerHTML=html; $('r-save').disabled=!REC; $('r-save').dataset.confirm='';
+  $('r-save').textContent=REC?'Save '+f1(REC.tonnes===''?meas:REC.tonnes)+' '+unit(f)+' as the '+prettyDate(date)+' count':'Save as a count';
+}
+function saveCount(){
+  if(!REC)return; var b=$('r-save');
+  if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Tap again to confirm: this resets '+REC.feed+' on the tracker';return}
+  b.dataset.confirm='';b.disabled=true;$('r-msg').className='msg';$('r-msg').textContent='Saving…';
+  var setup=REC.setup,feed=REC.feed;
+  google.script.run.withSuccessHandler(function(r){$('r-msg').className='msg good';$('r-msg').textContent='Saved on Counts row '+r.row+'. Inventory now starts from your number.';
+     if(setup)google.script.run.withSuccessHandler(function(){WORK=null;load()}).saveBunkerSetup(feed,setup);else load();})
+   .withFailureHandler(function(e){b.disabled=false;$('r-msg').className='msg err';$('r-msg').textContent=e.message}).addCount({date:REC.date,feed:REC.feed,tonnes:REC.tonnes,bushels:REC.bushels,note:REC.note});
+}
+load();
+</script>
+</body>
+</html>
