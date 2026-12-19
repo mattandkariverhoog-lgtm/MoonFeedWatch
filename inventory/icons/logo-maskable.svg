@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 608 608"><rect x="-48" y="-48" width="608" height="608" fill="#1b2d22"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22382b"/><stop offset="1" stop-color="#16231b"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa6ad"/><stop offset=".45" stop-color="#e3e8ea"/><stop offset="1" stop-color="#8d989f"/></linearGradient>
+    <clipPath id="body"><path d="M196 214 H336 V338 L282 392 H250 L196 338 Z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="0" fill="url(#sky)"/>
+  <mask id="moon"><circle cx="158" cy="150" r="64" fill="#fff"/><circle cx="186" cy="130" r="58" fill="#000"/></mask>
+  <circle cx="158" cy="150" r="64" fill="#f3e7c6" mask="url(#moon)"/>
+  <circle cx="396" cy="112" r="5" fill="#f3e7c6" opacity=".8"/>
+  <circle cx="424" cy="168" r="3.5" fill="#f3e7c6" opacity=".6"/>
+  <circle cx="352" cy="78" r="3" fill="#f3e7c6" opacity=".6"/>
+  <!-- legs -->
+  <g stroke="#7c868d" stroke-width="10" stroke-linecap="round">
+    <line x1="204" y1="336" x2="188" y2="426"/><line x1="328" y1="336" x2="344" y2="426"/>
+    <line x1="246" y1="380" x2="240" y2="426"/><line x1="286" y1="380" x2="292" y2="426"/>
+  </g>
+  <!-- bin body + feed -->
+  <path d="M196 214 H336 V338 L282 392 H250 L196 338 Z" fill="url(#steel)"/>
+  <g clip-path="url(#body)">
+    <rect x="190" y="282" width="152" height="120" fill="#d9a92c"/>
+    <path d="M190 282 Q266 266 342 282" fill="#e9c252"/>
+    <g stroke="rgba(0,0,0,.13)" stroke-width="3"><line x1="196" y1="240" x2="336" y2="240"/><line x1="196" y1="266" x2="336" y2="266"/><line x1="196" y1="292" x2="336" y2="292"/><line x1="196" y1="318" x2="336" y2="318"/></g>
+  </g>
+  <path d="M196 214 H336 V338 L282 392 H250 L196 338 Z" fill="none" stroke="#5f6a70" stroke-width="6" stroke-linejoin="round"/>
+  <!-- roof -->
+  <path d="M184 216 L266 160 L348 216 Z" fill="#c4ccd1" stroke="#5f6a70" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="256" y="148" width="20" height="16" rx="3" fill="#8d989f" stroke="#5f6a70" stroke-width="4"/>
+  <rect x="256" y="392" width="20" height="16" fill="#5f6a70"/>
+  <line x1="120" y1="430" x2="412" y2="430" stroke="#5e8f45" stroke-width="12" stroke-linecap="round"/>
+</svg>
