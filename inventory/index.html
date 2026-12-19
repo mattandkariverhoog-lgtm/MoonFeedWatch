@@ -113,6 +113,7 @@
 var D = null, showAll = false, recFeed = null, recMethod = null;
 var FORAGE_COLOR = {'Corn Silage':'#b9b23a','Haylage':'#5f8f3a','Oat Silage':'#8a9a46','Snaplage':'#d4a72c','Straw':'#e3c77a'};
 var BIN_DAYS_FULL = 60;   // a bin draws full at 60 days of feed
+var MIX_DAYS_FULL = 10;   // farm mixes are made every few days, so a tote draws full at 10 days
 var DEFAULT_DENSITY = {'Corn Silage':15,'Haylage':14,'Oat Silage':14,'Snaplage':20}; // fallback only; the server keeps the real setup
 
 function $(id){return document.getElementById(id)}
@@ -160,8 +161,8 @@ function baleSvg(pct,col){
   return '<svg viewBox="0 0 260 120"><rect x="0" y="96" width="260" height="24" fill="#bdb3a0"/>'+s+'<text x="248" y="14" text-anchor="end" font-size="13" fill="#6f6a5f">'+Math.round(pct*100)+'% left</text></svg>';
 }
 function cid(p,f){return p+String(f.name).replace(/\W/g,'')}
-function binLevel(f){var on=onHand(f),d=f.days,u=use(f);
-  if(on==null||on<=0)return 0; if(u>0&&d!=null)return Math.min(1,d/BIN_DAYS_FULL); return 0.5}
+function binLevel(f,full){var on=onHand(f),d=f.days,u=use(f);
+  if(on==null||on<=0)return 0; if(u>0&&d!=null)return Math.min(1,d/(full||BIN_DAYS_FULL)); return 0.5}
 function binColor(f){return {ok:'#5f9f6f',warn:'#e0a530',bad:'#d0564a',mute:'#b9b4aa'}[statusClass(f)]}
 function warnMark(f,x,y){var on=onHand(f);return on!=null&&on<0?'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="22" fill="#c0392b" font-weight="700">!</text>':''}
 /* Purchased commodities: tall hopper bin on legs, cone roof and cone bottom. */
@@ -207,7 +208,7 @@ function grainBinSvg(f){
 }
 /* Farm mixes: square tote with a flat lid. Fill shows as batches dropping in, one layer at a time. */
 function mixSvg(f){
-  var pct=binLevel(f), col=binColor(f), id=cid('m',f);
+  var pct=binLevel(f,MIX_DAYS_FULL), col=binColor(f), id=cid('m',f);
   var x=18,y=40,w=88,h=108,d=14,ix=x+4,iy=y+4,iw=w-8,ih=h-8,n=8,lh=ih/n,full=pct*n,lays='';
   for(var i=0;i<Math.ceil(full);i++){var part=Math.min(1,full-i),hh=lh*part,yy=iy+ih-lh*i-hh;
     lays+='<rect class="lay" style="animation-delay:'+(i*0.14).toFixed(2)+'s" x="'+ix+'" y="'+yy.toFixed(1)+'" width="'+iw+'" height="'+(hh+0.5).toFixed(1)+'" fill="'+col+'" opacity="'+(i%2?0.85:1)+'" stroke="rgba(0,0,0,.12)"/>';}
@@ -251,7 +252,7 @@ function drawInv(){
   h+='<h2>Commodities (bins)</h2><div class="grid bins">'+binCards(bins)+'</div>';
   h+='<h2>Farm mixes</h2><div class="grid bins">'+binCards(mixes,mixSvg)+'</div>';
   h+='<span class="toggle" onclick="showAll=!showAll;drawInv()">'+(showAll?'Hide feeds not in use':'Show feeds not in use')+'</span>';
-  h+='<div class="note">Bunkers fill by what\'s left of the last count plus harvests since. Home-grown grain bins fill the same way. Commodity bins and farm mixes fill by days of feed (full = '+BIN_DAYS_FULL+' days). Tap any feed to reconcile it. Numbers come straight from the Inventory tab.</div>';
+  h+='<div class="note">Bunkers fill by what\'s left of the last count plus harvests since. Home-grown grain bins fill the same way. Commodity bins fill by days of feed (full = '+BIN_DAYS_FULL+' days), farm mixes too (full = '+MIX_DAYS_FULL+' days). Tap any feed to reconcile it. Numbers come straight from the Inventory tab.</div>';
   $('inv').innerHTML=h;
 }
 
