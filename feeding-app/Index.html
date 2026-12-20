@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #ffffff; --ink: #1d2320; --muted: #5d6762;
+    --green: #2f6b3f; --green-2: #e3efe5; --amber: #a86400; --amber-2: #fbefd9;
+    --red: #a3302a; --red-2: #f8e1df; --line: #d9d3c6; --blue: #1f5a8a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: var(--bg); color: var(--ink); font-size: 17px; -webkit-text-size-adjust: 100%; }
+  header { background: var(--green); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  .status { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 15px; flex-wrap: wrap; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #9fd4a9; flex: none; }
+  .dot.wait { background: #ffc857; } .dot.off { background: #ff8a80; }
+  .status .grow { flex: 1; }
+  nav { display: flex; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; }
+  nav button { flex: 1; border: 0; background: none; padding: 14px 8px; font-size: 17px; font-weight: 600;
+               color: var(--muted); border-bottom: 3px solid transparent; }
+  nav button.on { color: var(--green); border-bottom-color: var(--green); }
+  main { padding: 14px; max-width: 900px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  h2 { font-size: 16px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .seg { display: flex; border: 2px solid var(--green); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; color: var(--green); font-size: 18px; font-weight: 700; padding: 12px 22px; }
+  .seg button.on { background: var(--green); color: #fff; }
+  .btn { border: 0; border-radius: 10px; padding: 12px 18px; font-size: 17px; font-weight: 700; background: var(--green); color: #fff; }
+  .btn.light { background: var(--green-2); color: var(--green); }
+  .btn.ghost { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.7); padding: 6px 12px; font-size: 15px; }
+  .btn.big { width: 100%; padding: 18px; font-size: 20px; }
+  .btn.warn { background: var(--amber); }
+  .btn:disabled { opacity: .45; }
+  input[type=date], input[type=text], input[type=number] {
+    font-size: 18px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  .pens { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .pen { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 12px; min-height: 92px; }
+  .pen b { display: block; font-size: 19px; }
+  .pen span { display: block; font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .pen.on { border-color: var(--green); background: var(--green-2); }
+  .pen.done { border-style: dashed; }
+  .pen .tick { float: right; color: var(--green); font-weight: 800; }
+  .lbs { font-size: 34px; font-weight: 700; width: 100%; padding: 14px; text-align: center;
+         border: 3px solid var(--green); border-radius: 12px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 0; }
+  .facts div { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+  .facts small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  .facts b { font-size: 18px; }
+  .msg { padding: 10px 12px; border-radius: 10px; margin: 10px 0; font-size: 16px; }
+  .msg.warn { background: var(--amber-2); color: #6b3f00; }
+  .msg.err { background: var(--red-2); color: var(--red); }
+  .msg.ok { background: var(--green-2); color: var(--green); }
+  .dayline { font-size: 24px; font-weight: 800; margin-top: 12px; }
+  .dayline.past { color: var(--amber); }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 13px; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+  tfoot td { font-weight: 700; border-top: 2px solid var(--ink); }
+  .scroll { overflow-x: auto; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 9px 14px; font-size: 16px; font-weight: 600; }
+  .chip.on { border-color: var(--green); background: var(--green); color: #fff; }
+  .entry { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .entry:last-child { border-bottom: 0; }
+  .entry .main { flex: 1; }
+  .entry small { color: var(--muted); display: block; }
+  .tag { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .tag.sent { background: var(--green-2); color: var(--green); }
+  .tag.wait { background: var(--amber-2); color: var(--amber); }
+  .tag.low { background: var(--red-2); color: var(--red); }
+  .pen.off { opacity: .35; }
+  .pen.in { border-color: var(--blue); background: #e4eef7; }
+  .entry.void .main { text-decoration: line-through; color: var(--muted); }
+  .tag.void { background: #e6e6e6; color: #555; }
+  .x.v { background: #eceae4; color: var(--ink); }
+  .combo td input { width: 96px; font-size: 18px; padding: 8px; text-align: right; }
+  .combo td.big { font-weight: 700; font-size: 19px; }
+  .combo td.blue { color: var(--blue); }
+  .x { border: 0; background: var(--red-2); color: var(--red); font-weight: 700; border-radius: 8px; padding: 8px 12px; font-size: 15px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .hide { display: none !important; }
+  .headrow { display: flex; gap: 10px; align-items: stretch; }
+  .headrow .lbs { flex: 1; }
+  .step { width: 74px; font-size: 34px; font-weight: 700; border: 0; border-radius: 12px; background: var(--green-2); color: var(--green); }
+  .from { font-size: 14px; color: var(--muted); margin: 8px 0 12px; }
+  .mix td:nth-child(2) { font-weight: 700; font-size: 19px; }
+  .mix td:nth-child(3) { color: var(--blue); }
+  .counts { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 16px; }
+  .stock { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .stock .card { margin: 0; }
+  .stock h3 { margin: 0 0 2px; font-size: 18px; }
+  .feeds { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .feed { text-align: left; border: 3px solid var(--line); background: #fff; border-radius: 12px; padding: 14px 12px;
+          min-height: 100px; font-size: 17px; color: var(--ink); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  .feed b { display: block; font-size: 18px; }
+  .feed .st { display: inline-block; margin-top: 8px; font-weight: 800; font-size: 15px; padding: 3px 10px; border-radius: 6px;
+              background: var(--green-2); color: var(--green); }
+  .feed small { display: block; color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .feed.low { border-color: var(--amber); background: var(--amber-2); }
+  .feed.low .st { background: var(--amber); color: #fff; }
+  .feed.out { border-color: var(--red); background: var(--red-2); }
+  .feed.out .st { background: var(--red); color: #fff; }
+  textarea { width: 100%; font-size: 18px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px;
+             background: #fff; color: var(--ink); font-family: inherit; margin-bottom: 8px; }
+  .who { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+  .who input { flex: 1; min-width: 140px; }
+  @media (max-width: 560px) { nav button { font-size: 15px; padding: 13px 2px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Moonshadow Feeding</h1>
+  <div class="status">
+    <span class="dot" id="dot"></span>
+    <span class="grow" id="statusText">Starting…</span>
+    <button class="btn ghost" id="syncBtn">Send now</button>
+  </div>
+</header>
+<nav>
+  <button id="tabEnter" class="on">Enter</button>
+  <button id="tabRations">Rations</button>
+  <button id="tabMixes">Mixes</button>
+  <button id="tabOrders">Orders</button>
+  <button id="tabMessage">Message</button>
+</nav>
+
+<main>
+  <!-- ENTER -->
+  <section id="viewEnter">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="seg" id="typeSeg">
+          <button data-type="Fed" class="on">Fed</button>
+          <button data-type="Weighback">Weighback</button>
+        </div>
+        <button class="btn light" id="changeDateBtn">Change date</button>
+      </div>
+      <div class="dayline" id="dayLine"></div>
+      <div class="row hide" id="datePicker" style="margin-top:10px">
+        <input type="date" id="date">
+        <button class="btn light" id="todayBtn">Back to today</button>
+      </div>
+      <p class="muted" id="dateHint" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px">
+        <h2 style="margin:0">Pick a pen</h2>
+        <button class="btn light" id="comboBtn">Combine pens</button>
+      </div>
+      <p class="muted hide" id="comboHint" style="margin:0 0 10px">Tap each pen that gets a share of this load. They all have to be on the same ration. Tap a pen again to take it out.</p>
+      <div class="pens" id="pens"></div>
+    </div>
+
+    <!-- Combined load (v15): one load mixed for several pens on the same ration, split by head or by scale lbs -->
+    <div class="card hide" id="comboCard">
+      <h2 id="comboTitle">Combined load</h2>
+      <div id="comboBox"></div>
+      <input type="text" id="comboNotes" placeholder="Notes (optional)" style="width:100%; margin:4px 0 4px">
+      <div id="comboMsg"></div>
+      <button class="btn big" id="comboSaveBtn">Save</button>
+      <button class="btn light" id="comboCancelBtn" style="width:100%; margin-top:8px">Cancel combined load</button>
+    </div>
+
+    <div class="card hide" id="entryCard">
+      <h2 id="entryTitle">Pen</h2>
+
+      <!-- Fed: number of head -->
+      <div id="fedBox">
+        <div class="headrow">
+          <button class="step" id="minusBtn" aria-label="One less">−</button>
+          <input class="lbs" id="headIn" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="head" autocomplete="off">
+          <button class="step" id="plusBtn" aria-label="One more">+</button>
+        </div>
+        <p class="from" id="headFrom"></p>
+        <div id="mixBox"></div>
+      </div>
+
+      <!-- Weighback: pounds -->
+      <div id="wbBox">
+        <div class="counts" id="wbAgainst"></div>
+        <input class="lbs" id="wbIn" type="text" inputmode="decimal" placeholder="lbs weighed back" autocomplete="off">
+        <p class="from" id="wbDm"></p>
+      </div>
+
+      <input type="text" id="notes" placeholder="Notes (optional)" style="width:100%; margin:4px 0 4px">
+      <div id="entryMsg"></div>
+      <button class="btn big" id="saveBtn">Save</button>
+    </div>
+
+    <div class="card">
+      <h2>Recent entries</h2>
+      <div id="history"><p class="muted">Nothing yet.</p></div>
+      <p class="muted" style="margin-top:10px">Waiting entries are stored on the tablet and send themselves when there's signal. Saved something wrong today (a double save, wrong pen)? Tap <b>Void</b> on it: it stays in the sheet marked Voided and stops counting. Older entries: fix them on the Feeding Log tab.</p>
+    </div>
+  </section>
+
+  <!-- RATIONS -->
+  <section id="viewRations" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px">
+        <h2 style="margin:0">Current rations</h2>
+        <button class="btn light" id="reloadBtn">Reload from sheet</button>
+      </div>
+      <div class="chips" id="rationChips"></div>
+      <p class="muted" id="loadedAt" style="margin:10px 0 0"></p>
+    </div>
+    <div id="rationDetail"></div>
+  </section>
+
+  <!-- MIXES -->
+  <section id="viewMixes" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px">
+        <h2 style="margin:0">Mixes on hand</h2>
+        <button class="btn light" id="reloadBtn2">Reload from sheet</button>
+      </div>
+      <div class="stock" id="stock"></div>
+      <p class="muted" id="stockNote" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <h2>Make a batch</h2>
+      <div class="chips" id="mixChips"></div>
+      <div class="row" style="margin-top:12px">
+        <input type="date" id="batchDate">
+        <button class="btn light" id="batchTodayBtn">Today</button>
+      </div>
+      <p class="from" id="recipeLine"></p>
+      <input class="lbs" id="batchIn" type="text" inputmode="decimal" placeholder="batch size, lbs" autocomplete="off">
+      <p class="from" id="batchHint"></p>
+      <div id="batchBox"></div>
+      <input type="text" id="batchNotes" placeholder="Notes (optional)" style="width:100%; margin:4px 0 4px">
+      <div id="batchMsg"></div>
+      <button class="btn big" id="batchSaveBtn">Save batch</button>
+    </div>
+
+    <div class="card">
+      <h2>Recent batches</h2>
+      <div id="batchHistory"><p class="muted">No batches yet.</p></div>
+    </div>
+  </section>
+
+  <!-- ORDERS -->
+  <section id="viewOrders" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px">
+        <h2 style="margin:0">Feed orders</h2>
+        <button class="btn light" id="reloadBtn3">Reload from sheet</button>
+      </div>
+      <p class="muted" style="margin:0 0 12px">Tap a feed once for <b>Low</b>, twice for <b>Out</b>, and a third time to set it back to <b>OK</b>. Matt gets an email a few seconds after you stop tapping. A feed also goes back to OK by itself when its delivery is entered in the Feed Tracker.</p>
+      <div class="who"><span class="muted">Your name</span><input type="text" id="whoIn" placeholder="Your name" autocomplete="off"></div>
+      <div class="feeds" id="feeds"></div>
+      <div id="orderMsg"></div>
+    </div>
+    <div class="card">
+      <h2>Recent from this tablet</h2>
+      <div id="orderHistory"><p class="muted">Nothing yet.</p></div>
+    </div>
+  </section>
+
+  <!-- MESSAGE -->
+  <section id="viewMessage" class="hide">
+    <div class="card">
+      <h2>Message Matt</h2>
+      <div class="who"><span class="muted">Your name</span><input type="text" id="whoIn2" placeholder="Your name" autocomplete="off"></div>
+      <textarea id="msgIn" rows="5" placeholder="Type your message"></textarea>
+      <div id="msgMsg"></div>
+      <button class="btn big" id="msgSendBtn">Send to Matt</button>
+      <p class="muted" style="margin-top:10px">Goes to Matt by email. Without signal it waits on the tablet and sends itself when there's signal.</p>
+    </div>
+    <div class="card">
+      <h2>Sent from this tablet</h2>
+      <div id="msgHistory"><p class="muted">No messages yet.</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var KEY_DATA = 'msf_data_v2', KEY_QUEUE = 'msf_queue_v2', KEY_HIST = 'msf_hist_v2', KEY_SIZE = 'msf_batchsize_v1';
+  var mem = {};
+  function load(k, d) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch (e) { return mem[k] !== undefined ? mem[k] : d; } }
+  function store(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var data = load(KEY_DATA, null);
+  var queue = load(KEY_QUEUE, []);
+  var hist = load(KEY_HIST, []);      // entries made on this tablet
+  var sizes = load(KEY_SIZE, {});     // last batch size per mix
+  var KEY_VOIDS = 'msf_voids_v1', voids = load(KEY_VOIDS, {});   // ids voided on this tablet (v15), kept a few days
+  var KEY_WHO = 'msf_who_v1', KEY_OHIST = 'msf_orders_v1';
+  var who = load(KEY_WHO, '');         // name typed on the Orders / Message tabs
+  var ohist = load(KEY_OHIST, []);     // feed taps and messages sent from this tablet
+  var state = { type: 'Fed', pen: null, ration: null, confirm: null, syncing: false, online: null, mix: null, bconfirm: null };
+
+  var hasServer = typeof google !== 'undefined' && google.script && google.script.run;
+  function $(id) { return document.getElementById(id); }
+  function fmt(n, d) { if (n === '' || n === null || n === undefined || isNaN(n)) return '–'; return Number(n).toLocaleString('en-US', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); }
+  // Scale amounts: 100 lbs and up to the nearest 10, 1-99 lbs to the whole pound, under 1 lb to one decimal.
+  function rnd(x) { x = Number(x) || 0; if (x >= 100) return Math.round(x / 10) * 10; if (x >= 1) return Math.round(x); return Math.round(x * 10) / 10; }
+  function fmtR(x) { return x > 0 && x < 1 ? fmt(x, 1) : fmt(x); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  // Farm day: Manitoba time, and anything after 1 a.m. counts as that day.
+  var FARM_TZ = 'America/Winnipeg', DAY_STARTS_HOUR = 1;
+  function tzParts(ms) {
+    var o = {};
+    try {
+      new Intl.DateTimeFormat('en-CA', { timeZone: FARM_TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; });
+    } catch (err) { o = {}; }
+    if (!o.year) { var d = new Date(ms); o = { year: String(d.getFullYear()), month: ('0' + (d.getMonth() + 1)).slice(-2), day: ('0' + d.getDate()).slice(-2), hour: ('0' + d.getHours()).slice(-2), minute: ('0' + d.getMinutes()).slice(-2) }; }
+    if (o.hour === '24') o.hour = '00';
+    return o;
+  }
+  function farmToday() { var o = tzParts(Date.now() - DAY_STARTS_HOUR * 3600000); return o.year + '-' + o.month + '-' + o.day; }
+  function localDay(offset) { return shiftDay(farmToday(), offset || 0); }
+  function shiftDay(s, n) { var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]); d.setDate(d.getDate() + n); return ymd(d); }
+  function nice(s) { var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function nowStamp() { var o = tzParts(Date.now()); return o.year + '-' + o.month + '-' + o.day + ' ' + o.hour + ':' + o.minute; }
+  function newId() { return 'T' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function parseNum(s) { var n = parseFloat(String(s).replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; }
+  function rationByName(n) { if (!data) return null; for (var i = 0; i < data.rations.length; i++) if (data.rations[i].name === n) return data.rations[i]; return null; }
+  function penByName(n) { if (!data) return null; for (var i = 0; i < data.pens.length; i++) if (data.pens[i].pen === n) return data.pens[i]; return null; }
+  function mixByName(n) { if (!data || !data.mixes) return null; for (var i = 0; i < data.mixes.length; i++) if (data.mixes[i].name === n) return data.mixes[i]; return null; }
+  // "Dairy Premix (Dec Mix)" so the feeder sees this month's mix name.
+  function ingName(n) { var m = mixByName(n); return m && m.recipe && m.recipe !== n ? n + ' (' + m.recipe + ')' : n; }
+  function rationsInUse() { if (!data) return []; return data.rations.filter(function (r) { return data.pens.some(function (p) { return p.ration === r.name; }); }); }
+  // The day being entered: today unless the feeder used "Change date" for missed entries.
+  function workDate() { return state.pastDate || localDay(0); }
+  // A weighback taken on a day counts against the previous day's feeding.
+  function feedingDate() { return state.type === 'Fed' ? workDate() : shiftDay(workDate(), -1); }
+  // Rounded lbs of each ingredient for one load, with the running scale reading.
+  function loadRows(r, perHead) {
+    var run = 0;
+    return r.ingredients.map(function (i) { var lbs = rnd(i.af * perHead); run = Math.round((run + lbs) * 10) / 10; return { name: i.name, lbs: lbs, run: run }; });
+  }
+  function loadTotal(r, perHead) { var rows = loadRows(r, perHead); return rows.length ? rows[rows.length - 1].run : 0; }
+
+  /* ---------- entries known to the tablet (sheet + this tablet) ---------- */
+  // Void (v15): ids voided on this tablet (waiting or sent) or marked Voided in the sheet.
+  function voidedIds() {
+    var v = {};
+    Object.keys(voids).forEach(function (id) { v[id] = true; });
+    hist.forEach(function (h) { if (h.voided) v[h.id] = true; });
+    queue.forEach(function (q) { if (q.type === 'Void') (q.targets || []).forEach(function (t) { v[t] = true; }); });
+    ((data && data.recent) || []).forEach(function (r) { if (r.voided) v[r.id] = true; });
+    ((data && data.batches) || []).forEach(function (b) { if (b.voided && b.id) v[b.id] = true; });
+    return v;
+  }
+  function allEntries(withVoided) {
+    var seen = {}, out = [], v = withVoided ? {} : voidedIds();
+    hist.forEach(function (h) { if (h.type === 'Batch') return; seen[h.id] = true; if (!v[h.id]) out.push(h); });
+    ((data && data.recent) || []).forEach(function (r) { if (!seen[r.id] && !v[r.id]) out.push(r); });
+    return out;
+  }
+  function fedOn(pen, date) {
+    var head = 0, lbs = 0, found = false;
+    allEntries().forEach(function (e) { if (e.type === 'Fed' && e.pen === pen && e.date === date) { head += e.head; lbs += e.lbs; found = true; } });
+    return found ? { head: head, lbs: lbs } : null;
+  }
+  // One-time head count reset (Nov 30 2026 DairyComp counts): Fed entries before this date are ignored
+  // when filling the head box, so each pen starts from the sheet's head count, then carries forward as usual.
+  var HEAD_COUNT_RESET = '2026-11-30';
+  function lastFedBefore(pen, date) {
+    var best = null;
+    allEntries().forEach(function (e) {
+      if (e.type === 'Fed' && e.pen === pen && e.date >= HEAD_COUNT_RESET && e.date < date && (!best || e.date > best.date)) best = e;
+    });
+    if (!best) return null;
+    var tot = fedOn(pen, best.date);
+    // A combined-load top-up (v15) doesn't change the pen's head for tomorrow, unless it was the pen's only feeding.
+    var reg = 0;
+    allEntries().forEach(function (e) { if (e.type === 'Fed' && e.pen === pen && e.date === best.date && !/^Combined load/.test(e.notes || '')) reg += e.head; });
+    return { date: best.date, head: reg || tot.head };
+  }
+  function hasEntry(pen, type, date) {
+    return allEntries().some(function (e) { return e.pen === pen && e.type === type && e.date === date; });
+  }
+  function defaultHead(p) {
+    var last = lastFedBefore(p.pen, workDate());
+    if (last) return { head: last.head, from: last.date === shiftDay(workDate(), -1) ? 'Same as yesterday (' + nice(last.date) + ')' : 'Last fed ' + nice(last.date) };
+    return { head: p.head, from: 'From the head counts in the sheet' };
+  }
+  function allBatches(withVoided) {
+    var seen = {}, out = [], v = withVoided ? {} : voidedIds();
+    hist.forEach(function (h) { if (h.type !== 'Batch') return; seen[h.id] = true; if (!v[h.id]) out.push(h); });
+    ((data && data.batches) || []).forEach(function (b) { if ((!b.id || !seen[b.id]) && !(b.id && v[b.id])) out.push(b); });
+    out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return out;
+  }
+
+  /* ---------- status + sync ---------- */
+  function renderStatus() {
+    var dot = $('dot'), t = $('statusText');
+    dot.className = 'dot';
+    if (queue.length) {
+      dot.className = 'dot ' + (state.online === false ? 'off' : 'wait');
+      t.textContent = queue.length + (queue.length === 1 ? ' entry' : ' entries') + ' waiting to send' + (state.online === false ? ' (no signal)' : '');
+    } else if (state.online === false) {
+      dot.className = 'dot off';
+      t.textContent = 'No signal. Entries will be kept on the tablet.';
+    } else {
+      t.textContent = state.online ? 'All entries saved to the sheet' : 'Ready';
+    }
+    $('syncBtn').disabled = state.syncing;
+    $('syncBtn').textContent = state.syncing ? 'Sending…' : 'Send now';
+  }
+
+  function sync() {
+    if (!hasServer || state.syncing || !queue.length) { renderStatus(); return; }
+    state.syncing = true; renderStatus();
+    var batch = queue.slice(), done = false;
+    var timer = setTimeout(function () { if (!done) { done = true; state.syncing = false; state.online = false; renderStatus(); } }, 30000);
+    google.script.run
+      .withSuccessHandler(function (res) {
+        clearTimeout(timer); done = true;
+        var saved = {}; (res.saved || []).forEach(function (id) { saved[id] = true; });
+        queue = queue.filter(function (e) { return !saved[e.id]; });
+        hist.forEach(function (h) { if (saved[h.id]) h.sent = true; });
+        ohist.forEach(function (h) { if (saved[h.id]) h.sent = true; }); store(KEY_OHIST, ohist);
+        if (res.orders && data) { data.orders = res.orders; store(KEY_DATA, data); }
+        store(KEY_QUEUE, queue); store(KEY_HIST, hist);
+        state.syncing = false; state.online = true;
+        renderStatus(); renderHistory(); renderPens(); renderBatchHistory();
+        renderFeeds(); renderOrderHistory(); renderMsgHistory();
+        if (/^Sending/.test($('msgMsg').textContent)) $('msgMsg').innerHTML = '<div class="msg ok">Sent to Matt.</div>';
+        if (queue.length) setTimeout(sync, 1000);   // anything added while this batch was sending
+      })
+      .withFailureHandler(function () {
+        clearTimeout(timer); done = true;
+        state.syncing = false; state.online = false;
+        renderStatus();
+      })
+      .saveEntries(batch);
+  }
+
+  function fetchData(manual) {
+    if (!hasServer) return;
+    if (manual) { $('reloadBtn').textContent = 'Loading…'; $('reloadBtn2').textContent = 'Loading…'; $('reloadBtn3').textContent = 'Loading…'; }
+    google.script.run
+      .withSuccessHandler(function (d) {
+        data = d; pendingData = null; store(KEY_DATA, d); state.online = true;
+        $('reloadBtn').textContent = 'Reload from sheet'; $('reloadBtn2').textContent = 'Reload from sheet'; $('reloadBtn3').textContent = 'Reload from sheet';
+        renderAll(); sync();
+      })
+      .withFailureHandler(function (err) {
+        state.online = false; $('reloadBtn').textContent = 'Reload from sheet'; $('reloadBtn2').textContent = 'Reload from sheet'; $('reloadBtn3').textContent = 'Reload from sheet';
+        renderStatus();
+        if (!data) $('pens').innerHTML = '<div class="msg err">Could not load pens from the sheet. Get to signal and reopen the app. (' + esc(err && err.message || err) + ')</div>';
+      })
+      .getAppData();
+  }
+
+  /* ---------- enter view ---------- */
+  function renderDateHint() {
+    var d = workDate(), past = d !== localDay(0);
+    $('dayLine').textContent = (state.type === 'Fed' ? 'Feeding for ' : 'Weighback for ') + nice(d) + (past ? '' : ' (today)');
+    $('dayLine').classList.toggle('past', past);
+    $('dateHint').innerHTML = past ? 'You’re entering for an <b>earlier day</b>. Tap <b>Back to today</b> when you’re done.' : '';
+    $('changeDateBtn').classList.toggle('hide', !$('datePicker').classList.contains('hide'));
+  }
+
+  function renderPens() {
+    var el = $('pens');
+    if (!data) { el.innerHTML = '<p class="muted">Loading pens from the sheet…</p>'; return; }
+    var fd = feedingDate();
+    var cr = comboRation();
+    el.innerHTML = data.pens.map(function (p) {
+      var on = state.pen === p.pen ? ' on' : '';
+      if (state.combo) on = state.combo.pens.indexOf(p.pen) >= 0 ? ' in' : (cr && p.ration !== cr ? ' off' : '');
+      var dn = hasEntry(p.pen, state.type, fd);
+      var line;
+      if (state.type === 'Fed') {
+        var dh = defaultHead(p);
+        line = fmt(dh.head) + ' head';
+      } else {
+        var f = fedOn(p.pen, fd);
+        line = f ? 'Fed ' + fmt(f.lbs) + ' lbs' : 'No feeding logged';
+      }
+      return '<button class="pen' + on + (dn ? ' done' : '') + '" data-pen="' + esc(p.pen) + '">' +
+        (dn ? '<span class="tick">✓</span>' : '') +
+        '<b>' + esc(p.pen) + '</b>' +
+        '<span>' + esc(p.ration || 'No ration') + '</span>' +
+        '<span>' + line + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('.pen'), function (b) {
+      b.onclick = function () { if (state.combo) comboToggle(b.getAttribute('data-pen')); else selectPen(b.getAttribute('data-pen')); };
+    });
+    $('comboBtn').classList.toggle('hide', state.type !== 'Fed' || !!state.combo);
+    $('comboHint').classList.toggle('hide', !state.combo);
+  }
+
+  function selectPen(name) {
+    state.pen = name; state.confirm = null; state.dupOk = null;
+    scaleReset(name);
+    var p = penByName(name);
+    $('entryCard').classList.remove('hide');
+    $('entryTitle').textContent = name + (p && p.description ? ' — ' + p.description : '');
+    $('notes').value = ''; $('entryMsg').innerHTML = '';
+    $('saveBtn').className = 'btn big';
+    var fed = state.type === 'Fed';
+    $('fedBox').classList.toggle('hide', !fed);
+    $('wbBox').classList.toggle('hide', fed);
+    if (fed) {
+      var dh = defaultHead(p);
+      $('headIn').value = dh.head || '';
+      $('headFrom').textContent = 'Head fed. ' + dh.from + '.';
+      renderMix();
+      if (SCALE_ON) openLoadingMode();
+    } else {
+      $('wbIn').value = '';
+      var f = fedOn(p.pen, feedingDate());
+      $('wbAgainst').innerHTML = f ? 'Last feeding: ' + fmt(f.head) + ' head, ' + fmt(f.lbs) + ' lbs.' : 'No feeding logged to go with this weighback.';
+      renderWbDm();
+    }
+    renderSaveLabel();
+    renderPens();
+    setTimeout(function () { $('entryCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  }
+
+  function currentRation() { var p = penByName(state.pen); return p ? rationByName(p.ration) : null; }
+
+  // Total lbs for a feeding: each load rounded the way it's loaded.
+  function fedLbs(p, r, head) { var loads = p.loads || 1; return loadTotal(r, head / loads) * loads; }
+
+  function renderMix() {
+    var p = penByName(state.pen), r = currentRation(), box = $('mixBox');
+    if (!p) { box.innerHTML = ''; return; }
+    if (!r) { box.innerHTML = '<div class="msg err">No current ration called “' + esc(p.ration) + '” on the Rations tab. Check the Pens tab, then tap Reload on the Rations screen.</div>'; return; }
+    var head = parseNum($('headIn').value) || 0;
+    var loads = p.loads || 1, per = head / loads;
+    var rows = loadRows(r, per);
+    var total = rows.length ? rows[rows.length - 1].run : 0;
+    box.innerHTML =
+      '<div class="counts">' + esc(r.name) + ' · ' + fmt(r.afTotal, 2) + ' lbs as-fed per head · ' + fmt(r.dmPct, 1) + '% DM' +
+      (loads > 1 ? '<br><b>' + loads + ' loads</b>: amounts below are for each load (' + fmt(per, 1) + ' head per load).' : '') + '</div>' +
+      '<div class="scroll"><table class="mix"><thead><tr><th>Add, in order</th><th>Lbs</th><th>Scale reads</th></tr></thead><tbody>' +
+      rows.map(function (x) { return '<tr><td>' + esc(ingName(x.name)) + '</td><td>' + fmtR(x.lbs) + '</td><td>' + fmtR(x.run) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>Load total</td><td>' + fmtR(total) + '</td><td></td></tr></tfoot></table></div>' +
+      '<p class="muted" style="margin:6px 0 0">Rounded for the scale: 100 lbs and up to the nearest 10, under 100 to the pound, under 1 lb to a tenth.</p>' +
+      '<div id="scaleBox"></div>';
+    renderScale();
+  }
+
+  /* ---------- scale link (v12) ----------
+     Only on the scale screen (the copy of this page opened from the home-screen icon, outside Apps Script),
+     because Apps Script blocks Bluetooth. Inside Apps Script none of this shows.
+     Loading Mode: picking a pen for Fed opens a full-screen loader. It works through the ration in order
+     (tap another ingredient to load it first), and moves on by itself once the ingredient is on target
+     and the weight has held steady for the hold time on the App Settings tab. */
+  var SCALE_ON = !!window.MSF_SHELL;
+  var SCALE_SIM = !!window.MSF_SIM;
+  var BLE_SERVICES = [0xffe0, 0xfff0, 0xffe5, '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000180a-0000-1000-8000-00805f9b34fb'];
+  var scale = { status: SCALE_SIM ? 'sim' : 'off', w: SCALE_SIM ? 0 : null, at: 0, raw: '', buf: '', dev: null, err: '' };
+  // The load being weighed: { pen, loads, base, cur, done: [ {name: {target, actual}} per load ], order: [ [names] per load ] }
+  var scl = null, lmOpen = false, samples = [], holdFrom = 0;
+  var audio = null, wake = null;
+
+  function setting(k, d) { var s = (data && data.settings) || {}; return s[k] === undefined || s[k] === '' || isNaN(Number(s[k])) ? d : Number(s[k]); }
+  function tolFor(target) { return Math.max(Math.abs(target) * setting('tolPct', 2) / 100, setting('tolLbs', 20)); }
+  function holdMs() { return Math.max(0.5, setting('holdSec', 3)) * 1000; }
+  function beep(ok, times) {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      for (var i = 0; i < (times || 1); i++) {
+        var o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + i * 0.35;
+        o.frequency.value = ok ? 880 : 440; o.connect(g); g.connect(audio.destination);
+        g.gain.setValueAtTime(0.4, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.3);
+        o.start(t0); o.stop(t0 + 0.3);
+      }
+      if (navigator.vibrate) navigator.vibrate(ok ? 200 : [80, 60, 80]);
+    } catch (err) {}
+  }
+  function keepAwake() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (l) { wake = l; l.addEventListener('release', function () { wake = null; }); }); } catch (err) {} }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (scale.status === 'on' || scale.status === 'sim')) keepAwake(); });
+
+  // A reading from the scale: the first number in the line, e.g. "ST,GS,+  12340lb" -> 12340.
+  function parseWeight(line) {
+    var m = String(line).replace(/,(?=\d{3}\b)/g, '').match(/([-+])?\s*(\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    var n = parseFloat(m[2]); return m[1] === '-' ? -n : n;
+  }
+  function onScaleText(text) {
+    scale.buf += text;
+    var parts = scale.buf.split(/[\r\n]+/);
+    scale.buf = parts.pop();
+    if (scale.buf.length > 80) { parts.push(scale.buf); scale.buf = ''; }
+    parts.forEach(function (line) {
+      if (!line.trim()) return;
+      scale.raw = line.trim().slice(0, 60);
+      var w = parseWeight(line);
+      if (w !== null) { scale.w = w; scale.at = Date.now(); }
+    });
+    scaleTick();
+  }
+  function connectScale() {
+    if (!navigator.bluetooth) { scale.err = 'This browser can’t use Bluetooth. Open the scale screen in Chrome.'; renderAllScale(); return; }
+    beep(true); keepAwake();
+    scale.status = 'connecting'; scale.err = ''; renderAllScale();
+    navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES })
+      .then(function (dev) {
+        scale.dev = dev;
+        dev.addEventListener('gattserverdisconnected', function () { scale.status = 'off'; scale.err = 'The scale disconnected. Tap Connect scale.'; beep(false, 2); renderAllScale(); });
+        return dev.gatt.connect();
+      })
+      .then(function (server) { return server.getPrimaryServices(); })
+      .then(function (services) { return Promise.all(services.map(function (s) { return s.getCharacteristics().catch(function () { return []; }); })); })
+      .then(function (lists) {
+        var chars = [].concat.apply([], lists).filter(function (c) { return c.properties.notify || c.properties.indicate; });
+        if (!chars.length) throw new Error('No data channel found on that device.');
+        var dec = new TextDecoder();
+        return Promise.all(chars.map(function (c) {
+          c.addEventListener('characteristicvaluechanged', function (ev) { onScaleText(dec.decode(ev.target.value)); });
+          return c.startNotifications().catch(function () {});
+        }));
+      })
+      .then(function () { scale.status = 'on'; renderAllScale(); })
+      .catch(function (err) {
+        scale.status = 'off';
+        scale.err = /cancel/i.test(String(err && err.message)) ? '' : 'Couldn’t connect: ' + esc(err && err.message || err);
+        renderAllScale();
+      });
+  }
+  function simAdd(n) { scale.w = Math.max(0, Math.round((scale.w || 0) + n)); scale.at = Date.now(); scale.raw = 'pretend scale'; scaleTick(); }
+
+  function liveWeight() {
+    if (scale.status === 'sim') return scale.w || 0;
+    if (scale.status !== 'on' || scale.w === null || Date.now() - scale.at > 4000) return null;
+    return scale.w;
+  }
+  // Targets for one load of the picked pen, in the ration's loading order.
+  function loadTargets() {
+    var p = penByName(state.pen), r = currentRation();
+    if (!p || !r) return [];
+    var head = parseNum($('headIn').value) || 0, per = head / (p.loads || 1);
+    return loadRows(r, per).filter(function (x) { return x.lbs > 0; });
+  }
+  function targetOf(name) { var t = loadTargets().filter(function (x) { return x.name === name; })[0]; return t ? t.lbs : 0; }
+  function thisLoad() { return scl && scl.done.length ? scl.done[scl.done.length - 1] : null; }
+  function nextName() { var d = thisLoad() || {}; var t = loadTargets().filter(function (x) { return !d[x.name]; })[0]; return t ? t.name : null; }
+  function loadComplete() { return !!(scl && scl.done.length && scl.cur === null); }
+
+  function scaleReset(pen) { if (!scl || scl.pen !== pen) scl = null; }
+  function startLoad() {
+    var w = liveWeight(); if (w === null) return;
+    var p = penByName(state.pen);
+    if (!scl || scl.pen !== state.pen) scl = { pen: state.pen, done: [], order: [] };
+    scl.loads = p ? p.loads || 1 : 1;
+    scl.done.push({}); scl.order.push([]); scl.base = w; scl.cur = nextName();
+    samples = []; holdFrom = 0; scl.beeped = false;
+    beep(true); renderAllScale();
+  }
+  function capture() {
+    var w = liveWeight(); if (w === null || !scl || !scl.cur) return;
+    var name = scl.cur;
+    thisLoad()[name] = { target: targetOf(name), actual: Math.round(w - scl.base) };
+    scl.order[scl.order.length - 1].push(name);
+    scl.base = w; scl.cur = nextName(); samples = []; holdFrom = 0; scl.beeped = false;
+    if (scl.cur === null) beep(true, 3);
+    renderAllScale(); renderSaveLabel();
+  }
+  function pickIngredient(name) { if (!scl || !thisLoad() || thisLoad()[name]) return; scl.cur = name; samples = []; holdFrom = 0; scl.beeped = false; renderAllScale(); }
+  function undoCapture() {
+    if (!scl || !thisLoad()) return;
+    var order = scl.order[scl.order.length - 1];
+    if (!order.length) {   // nothing loaded yet in this load: drop the load
+      scl.done.pop(); scl.order.pop();
+      if (!scl.done.length) scl = null; else scl.cur = null;
+      renderAllScale(); return;
+    }
+    var name = order.pop(), c = thisLoad()[name];
+    delete thisLoad()[name]; scl.base -= c.actual; scl.cur = name; samples = []; holdFrom = 0; scl.beeped = false;
+    renderAllScale(); renderSaveLabel();
+  }
+  // What goes to the sheet: total loaded and each ingredient (actual/target lbs), all loads added up.
+  function scaleSummary() {
+    if (!scl || !scl.done.length) return null;
+    var by = {}, order = [], total = 0, n = 0;
+    scl.done.forEach(function (load) { Object.keys(load).forEach(function (k) {
+      var c = load[k];
+      if (!by[k]) { by[k] = { a: 0, t: 0 }; order.push(k); }
+      by[k].a += c.actual; by[k].t += c.target; total += c.actual; n++;
+    }); });
+    if (!n) return null;
+    var want = loadTargets().length * (scl.loads || 1);
+    var missing = n < want ? 'The scale has ' + n + ' of ' + want + ' ingredient weights for this pen. The rest are saved as target only.' : '';
+    return { lbs: total, missing: missing,
+             detail: order.map(function (k) { return k + ' ' + Math.round(by[k].a) + '/' + Math.round(by[k].t); }).join('; ') };
+  }
+
+  // Live numbers, auto-next and the hold countdown (called on every reading and every 300 ms).
+  function scaleTick() {
+    var w = liveWeight();
+    Array.prototype.forEach.call(document.querySelectorAll('.scaleW'), function (el) { el.textContent = w === null ? '–' : fmt(w) + ' lb'; });
+    Array.prototype.forEach.call(document.querySelectorAll('.scaleRaw'), function (el) { el.textContent = scale.raw ? 'Scale sends: ' + scale.raw : ''; });
+    if (!lmOpen || !scl || !scl.cur || !$('togo') || w === null) return;
+    var now = Date.now();
+    samples.push({ t: now, w: w }); samples = samples.filter(function (s) { return now - s.t <= holdMs() + 500; });
+    var t = targetOf(scl.cur), got = w - scl.base, togo = t - got, tol = tolFor(t);
+    var cls = togo < -tol ? 'over' : Math.abs(togo) <= tol ? 'hit' : togo <= Math.max(t * 0.1, tol * 3) ? 'near' : '';
+    $('togo').textContent = togo < -tol ? 'Over by ' + fmt(-togo) + ' lb' : Math.abs(togo) <= tol ? 'On target' : fmt(togo) + ' lb to go';
+    $('loaded').textContent = fmt(got) + ' of ' + fmtR(t) + ' lb loaded';
+    $('ingCard').className = 'ing ' + cls;
+    var hold = $('holdLine');
+    if (cls === 'hit') {
+      if (!scl.beeped || scl.beeped === 'over') { scl.beeped = true; beep(true); }
+      // Steady: the weight has stayed within half the tolerance (at least 10 lb) of where it is now for the hold time.
+      var band = Math.max(10, tol / 2), since = now;
+      for (var i = samples.length - 1; i >= 0 && Math.abs(samples[i].w - w) <= band; i--) since = samples[i].t;
+      if (!holdFrom || holdFrom < since) holdFrom = since;
+      var left = Math.max(0, holdMs() - (now - holdFrom));
+      if (hold) hold.textContent = left > 0 ? 'Holding steady… next in ' + Math.ceil(left / 1000) + ' s' : '';
+      if (left <= 0) { capture(); return; }
+    } else {
+      holdFrom = 0;
+      if (hold) hold.textContent = cls === 'over' ? 'Over the target: take some out, or tap Next now to keep it.' : '';
+      if (cls === 'over' && scl.beeped !== 'over') { scl.beeped = 'over'; beep(false, 2); }
+    }
+  }
+
+  function scaleBarHtml() {
+    var w = liveWeight();
+    var html = '<div class="scalebar"><div><small>Mixer scale</small><b class="scaleW">' + (w === null ? '–' : fmt(w) + ' lb') + '</b>' +
+      '<span class="muted">' + (scale.status === 'sim' ? 'Pretend scale (for testing)' : scale.status === 'on' ? 'Connected' : scale.status === 'connecting' ? 'Connecting…' : 'Not connected') + '</span></div>' +
+      (scale.status === 'off' ? '<button class="btn connBtn">Connect scale</button>' : '') + '</div>' +
+      (scale.err ? '<div class="msg err">' + scale.err + '</div>' : '') +
+      '<p class="muted scaleRaw" style="margin:4px 0 8px">' + (scale.raw ? 'Scale sends: ' + esc(scale.raw) : '') + '</p>';
+    if (scale.status === 'sim') html += '<div class="row" style="margin-bottom:10px">' + [-100, -10, 10, 100, 500, 2000].map(function (n) { return '<button class="btn light sim" data-n="' + n + '">' + (n > 0 ? '+' : '−') + Math.abs(n) + '</button>'; }).join('') + '</div>';
+    return html;
+  }
+  function wire(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.connBtn'), function (b) { b.onclick = connectScale; });
+    Array.prototype.forEach.call(root.querySelectorAll('.sim'), function (b) { b.onclick = function () { simAdd(+b.getAttribute('data-n')); }; });
+  }
+  function loadTable(load) {
+    return '<div class="scroll"><table><thead><tr><th>Ingredient</th><th>Loaded</th><th>Target</th></tr></thead><tbody>' +
+      Object.keys(load).map(function (k) { var c = load[k], off = Math.abs(c.actual - c.target) > tolFor(c.target); return '<tr><td>' + esc(ingName(k)) + '</td><td' + (off ? ' style="color:var(--amber);font-weight:700"' : '') + '>' + fmt(c.actual) + '</td><td>' + fmtR(c.target) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+  }
+
+  // In the Fed card: the scale, what's been loaded, and the way back into Loading Mode.
+  function renderScale() {
+    var box = $('scaleBox'); if (!box) return;
+    if (!SCALE_ON || state.type !== 'Fed') { box.innerHTML = ''; return; }
+    var sum = scaleSummary(), loads = (penByName(state.pen) || {}).loads || 1;
+    box.innerHTML = scaleBarHtml() +
+      (sum ? '<div class="msg ok"><b>Weighed: ' + fmt(sum.lbs) + ' lb</b> (' + scl.done.length + ' of ' + loads + ' load' + (loads > 1 ? 's' : '') + ').' + (sum.missing ? '<br>' + sum.missing : '') + '</div>' : '') +
+      '<button class="btn big" id="openLm">' + (sum ? 'Back to Loading Mode' : 'Loading Mode') + '</button>';
+    wire(box);
+    $('openLm').onclick = openLoadingMode;
+  }
+
+  function openLoadingMode() {
+    if (!SCALE_ON || state.type !== 'Fed' || !state.pen) return;
+    lmOpen = true; keepAwake();
+    if (!scl && liveWeight() !== null && loadTargets().length) startLoad();   // the mixer's weight now is the start of load 1
+    renderLoadingMode();
+  }
+  function closeLoadingMode() { lmOpen = false; var el = $('loadMode'); if (el) el.remove(); renderScale(); renderSaveLabel(); }
+
+  function renderLoadingMode() {
+    if (!lmOpen) return;
+    var el = $('loadMode');
+    if (!el) { el = document.createElement('div'); el.id = 'loadMode'; document.body.appendChild(el); }
+    var p = penByName(state.pen) || {}, loads = p.loads || 1, t = loadTargets(), head = parseNum($('headIn').value) || 0;
+    var html = '<div class="lmhead"><div><b>Loading Mode</b><span>' + esc(state.pen) + ' · ' + fmt(head) + ' head' +
+      (scl && scl.done.length ? ' · load ' + scl.done.length + ' of ' + loads : loads > 1 ? ' · ' + loads + ' loads' : '') + '</span></div>' +
+      '<button class="btn ghost" id="lmClose">Close</button></div><div class="lmbody">' + scaleBarHtml();
+    if (!t.length) {
+      html += '<div class="msg warn">No head entered. Close, type the head fed, then open Loading Mode again.</div>';
+    } else if (liveWeight() === null) {
+      html += '<p class="muted">Connect the scale to start loading.</p>';
+    } else if (!scl || !scl.done.length) {
+      html += '<button class="btn big" id="lmStart">Start load' + (loads > 1 ? ' 1 of ' + loads : '') + '</button>';
+    } else if (loadComplete()) {
+      var all = scl.done.length >= loads;
+      html += '<div class="msg ok"><b>Load ' + scl.done.length + ' done.</b>' + (all ? ' All loads weighed.' : ' Unload it, then start the next one.') + '</div>' + loadTable(thisLoad()) +
+        '<div class="row" style="margin-top:12px">' + (all ? '<button class="btn big" id="lmFinish">Finish: back to Save</button>' : '<button class="btn big" id="lmStart">Start load ' + (scl.done.length + 1) + ' of ' + loads + '</button>') +
+        '</div><button class="btn light" id="lmUndo" style="margin-top:10px">Back (redo the last ingredient)</button>';
+    } else {
+      var cur = scl.cur, d = thisLoad();
+      html += '<div class="ing" id="ingCard"><div class="ingname">' + esc(ingName(cur)) + '</div><div class="togo" id="togo"></div><div id="loaded"></div><div class="hold" id="holdLine"></div></div>' +
+        '<div class="row" style="margin-top:10px"><button class="btn" id="lmNext" style="flex:2">Next now</button><button class="btn light" id="lmUndo" style="flex:1">Back</button></div>' +
+        '<h2 style="margin:16px 0 6px">Ingredients <span class="muted" style="text-transform:none">(tap one to load it next)</span></h2><div class="lmlist">' +
+        t.map(function (x) {
+          var c = d[x.name], on = x.name === cur;
+          return '<button class="lmi' + (on ? ' on' : '') + (c ? ' got' : '') + '" data-ing="' + esc(x.name) + '"' + (c ? ' disabled' : '') + '>' +
+            '<span>' + (c ? '✓ ' : on ? '▶ ' : '') + esc(ingName(x.name)) + '</span><b>' + (c ? fmt(c.actual) + ' / ' : '') + fmtR(x.lbs) + ' lb</b></button>';
+        }).join('') + '</div>';
+    }
+    el.innerHTML = html + '</div>';
+    wire(el);
+    $('lmClose').onclick = closeLoadingMode;
+    if ($('lmStart')) $('lmStart').onclick = startLoad;
+    if ($('lmNext')) $('lmNext').onclick = capture;
+    if ($('lmUndo')) $('lmUndo').onclick = undoCapture;
+    if ($('lmFinish')) $('lmFinish').onclick = closeLoadingMode;
+    Array.prototype.forEach.call(el.querySelectorAll('.lmi'), function (b) { b.onclick = function () { pickIngredient(b.getAttribute('data-ing')); }; });
+    scaleTick();
+  }
+  function renderAllScale() { renderScale(); renderLoadingMode(); }
+
+  if (SCALE_ON) {
+    var st = document.createElement('style');
+    st.textContent = '.scalebar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1d2320;color:#fff;border-radius:12px;padding:10px 14px;margin-top:12px}' +
+      '.scalebar small{display:block;font-size:12px;text-transform:uppercase;opacity:.7}.scalebar b{display:block;font-size:30px}.scalebar .muted{color:#cfd8d3}' +
+      '.ing{border:3px solid var(--line);border-radius:14px;padding:14px;text-align:center;background:#fff}.ingname{font-size:28px;font-weight:800}' +
+      '.togo{font-size:54px;font-weight:800;margin:6px 0}.hold{min-height:22px;font-weight:700;color:var(--green)}' +
+      '.ing.near{border-color:var(--amber);background:var(--amber-2)}.ing.near .togo{color:var(--amber)}' +
+      '.ing.hit{border-color:var(--green);background:var(--green-2)}.ing.hit .togo{color:var(--green)}.ing.over{border-color:var(--red);background:var(--red-2)}.ing.over .togo,.ing.over .hold{color:var(--red)}' +
+      '#loadMode{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}' +
+      '.lmhead{display:flex;justify-content:space-between;align-items:center;background:var(--green);color:#fff;padding:12px 16px;position:sticky;top:0}' +
+      '.lmhead b{display:block;font-size:20px}.lmhead span{font-size:15px;opacity:.9}.lmbody{padding:12px 14px;max-width:900px;margin:0 auto}' +
+      '.lmlist{display:grid;gap:8px}.lmi{display:flex;justify-content:space-between;gap:10px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:10px;padding:12px;font-size:17px;color:var(--ink)}' +
+      '.lmi.on{border-color:var(--green);background:var(--green-2);font-weight:700}.lmi.got{opacity:.6}';
+    document.head.appendChild(st);
+    setInterval(function () { if (lmOpen || scale.status === 'on') scaleTick(); }, 300);
+  }
+
+  function renderWbDm() {
+    var r = currentRation(), lbs = parseNum($('wbIn').value);
+    $('wbDm').textContent = r && lbs ? '≈ ' + fmt(lbs * r.dmPct / 100) + ' lbs DM, using the ration’s ' + fmt(r.dmPct, 1) + '% DM.' : '';
+  }
+
+  function renderSaveLabel() {
+    if (state.type === 'Fed') {
+      var p = penByName(state.pen), r = currentRation(), head = parseNum($('headIn').value) || 0;
+      $('saveBtn').textContent = 'Save: ' + fmt(head) + ' head' + (r && p ? ', ' + fmt(fedLbs(p, r, head)) + ' lbs' : '');
+    } else {
+      $('saveBtn').textContent = 'Save weighback';
+    }
+  }
+
+  function alertMsg(kind, text) { $('entryMsg').innerHTML = '<div class="msg ' + kind + '">' + text + '</div>'; }
+  function clearConfirm() { state.confirm = null; state.dupOk = null; $('saveBtn').className = 'btn big'; $('entryMsg').innerHTML = ''; }
+
+  function queueEntry(e, histItem) {
+    queue.push(e); store(KEY_QUEUE, queue);
+    hist.unshift(histItem);
+    var cutoff = localDay(-14);
+    hist = hist.filter(function (h) { return !h.sent || h.date >= cutoff; }).slice(0, 300);
+    store(KEY_HIST, hist);
+  }
+
+  function save() {
+    var p = penByName(state.pen), r = currentRation();
+    if (!p) return;
+    if (!r) { alertMsg('err', 'This pen has no current ration, so it can’t be saved yet.'); return; }
+    var fd = feedingDate(), warnings = [], e;
+
+    if (state.type === 'Fed') {
+      var head = parseNum($('headIn').value);
+      if (!head || head <= 0) { alertMsg('err', 'Type the number of head fed.'); return; }
+      var dh = defaultHead(p);
+      if (dh.head && Math.abs(head - dh.head) / dh.head >= 0.1) warnings.push(fmt(head) + ' head is ' + fmt(Math.abs(head - dh.head)) + ' ' + (head > dh.head ? 'more' : 'fewer') + ' than ' + fmt(dh.head) + '.');
+      if (fd > localDay(0)) warnings.push('That date is in the future.');
+      e = { id: newId(), date: fd, type: 'Fed', pen: p.pen, rationVersion: r.version, head: head,
+            lbs: fedLbs(p, r, head), dmFed: Math.round(r.dmTotal * head * 10) / 10, dmPct: r.dmPct };
+      var sc = scaleSummary();
+      if (sc) { e.scaleLbs = sc.lbs; e.scaleDetail = sc.detail; if (sc.missing) warnings.push(sc.missing); }
+    } else {
+      var lbs = parseNum($('wbIn').value);
+      if (lbs === null) { alertMsg('err', 'Type the pounds weighed back (0 if none).'); return; }
+      var f = fedOn(p.pen, fd);
+      if (f && lbs > f.lbs * 0.25) warnings.push('That’s more than a quarter of what was fed.');
+      if (!f) warnings.push('No feeding is logged for ' + esc(p.pen) + ' to go with this weighback.');
+      e = { id: newId(), date: fd, takenOn: workDate(), type: 'Weighback', pen: p.pen, rationVersion: r.version, head: 0,
+            lbs: Math.round(lbs), dmBack: Math.round(lbs * r.dmPct / 100 * 10) / 10, dmPct: r.dmPct };
+    }
+
+    if (workDate() !== localDay(0)) warnings.push('This is for <b>' + nice(workDate()) + '</b>, not today.');
+    var sig = [e.pen, e.type, e.date, e.head, e.lbs].join('|');
+    // Duplicate check: the pen already has this kind of entry for the day.
+    if (hasEntry(p.pen, e.type, fd) && state.dupOk !== sig) { askDuplicate(p, e, sig); return; }
+    if (warnings.length && state.confirm !== sig) {
+      state.confirm = sig;
+      alertMsg('warn', warnings.join('<br>') + '<br><b>Tap Save again if that’s right.</b>');
+      $('saveBtn').className = 'btn big warn';
+      return;
+    }
+
+    e.notes = $('notes').value.trim();
+    e.enteredAt = nowStamp();
+    queueEntry(e, { id: e.id, date: e.date, takenOn: e.takenOn, type: e.type, pen: e.pen, head: e.head, lbs: e.lbs, notes: e.notes, enteredAt: e.enteredAt, sent: false });
+
+    state.pen = null; state.confirm = null; state.dupOk = null; scl = null;
+    $('entryCard').classList.add('hide');
+    renderPens(); renderHistory(); renderStatus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    sync();
+  }
+
+  /* ---------- combined load (v15) ----------
+     One load mixed for several pens on the same ration (e.g. a top-up for three dairy groups).
+     The load is worked out from the total head. Each pen's share is split by head, or the feeder types
+     the lbs the scale showed for a pen; whatever isn't typed is split by head, so all of the load is fed out.
+     Each pen gets its own Fed row, so Pen Intake, weighbacks and DMI stay per pen. */
+  function comboRation() { if (!state.combo || !state.combo.pens.length) return null; var p = penByName(state.combo.pens[0]); return p ? p.ration : null; }
+  function startCombo() {
+    state.pen = null; state.confirm = null; state.dupOk = null; scl = null;
+    $('entryCard').classList.add('hide');
+    state.combo = { pens: [], heads: {}, actual: {}, mixed: '', confirm: null };
+    $('comboNotes').value = '';
+    renderPens(); renderCombo();
+  }
+  function endCombo() { state.combo = null; $('comboCard').classList.add('hide'); renderPens(); }
+  function comboToggle(name) {
+    var c = state.combo, p = penByName(name), cr = comboRation();
+    if (!p) return;
+    var i = c.pens.indexOf(name);
+    if (i >= 0) c.pens.splice(i, 1);
+    else if (cr && p.ration !== cr) { comboAlert('err', esc(name) + ' is on ' + esc(p.ration || 'no ration') + ', not ' + esc(cr) + '. A combined load is for pens on the same ration.'); return; }
+    else { c.pens.push(name); if (c.heads[name] === undefined) c.heads[name] = defaultHead(p).head || 0; }
+    c.confirm = null;
+    renderPens(); renderCombo();
+  }
+  function comboAlert(kind, text) { $('comboMsg').innerHTML = text ? '<div class="msg ' + kind + '">' + text + '</div>' : ''; }
+  // The split: typed scale lbs where given, the rest of the load by head.
+  function comboCalc() {
+    var c = state.combo, r = rationByName(comboRation());
+    var totalHead = 0;
+    c.pens.forEach(function (n) { totalHead += Number(c.heads[n]) || 0; });
+    var planned = r ? loadTotal(r, totalHead) : 0;
+    var mixed = parseNum(c.mixed); if (!mixed) mixed = planned;
+    var typed = 0, restHead = 0, allTyped = true;
+    c.pens.forEach(function (n) { var a = parseNum(c.actual[n]); if (a !== null && String(c.actual[n]).trim() !== '') typed += a; else { allTyped = false; restHead += Number(c.heads[n]) || 0; } });
+    if (allTyped && c.pens.length) mixed = typed;
+    var rest = mixed - typed, run = mixed, rows = [];
+    c.pens.forEach(function (n) {
+      var h = Number(c.heads[n]) || 0, a = parseNum(c.actual[n]), isTyped = a !== null && String(c.actual[n]).trim() !== '';
+      var lbs = isTyped ? a : (restHead ? rest * h / restHead : 0);
+      run -= lbs;
+      rows.push({ pen: n, head: h, lbs: lbs, typed: isTyped, after: run });
+    });
+    return { r: r, totalHead: totalHead, planned: planned, mixed: mixed, rest: rest, restHead: restHead, rows: rows };
+  }
+  function renderCombo() {
+    var c = state.combo, card = $('comboCard');
+    if (!c) { card.classList.add('hide'); return; }
+    card.classList.remove('hide');
+    var box = $('comboBox'), r = rationByName(comboRation());
+    $('comboTitle').textContent = 'Combined load' + (r ? ' · ' + r.name : '');
+    if (!c.pens.length) { box.innerHTML = '<p class="muted">Tap the pens above that share this load.</p>'; comboAlert('', ''); refreshCombo(); return; }
+    if (!r) { box.innerHTML = '<div class="msg err">No current ration called “' + esc(comboRation()) + '” on the Rations tab.</div>'; refreshCombo(); return; }
+    box.innerHTML =
+      '<div class="counts" id="comboLine"></div>' +
+      '<div class="scroll"><table class="mix"><thead><tr><th>Mix, in order</th><th>Lbs</th><th>Scale reads</th></tr></thead><tbody id="comboMix"></tbody>' +
+      '<tfoot><tr><td>Load total</td><td id="comboPlanned"></td><td></td></tr></tfoot></table></div>' +
+      '<p class="from" style="margin:12px 0 4px">Lbs actually mixed (from the scale). Leave blank to use the load total.</p>' +
+      '<input type="text" inputmode="decimal" id="comboMixed" placeholder="lbs mixed" autocomplete="off" style="width:100%">' +
+      '<h2 style="margin-top:16px">Split it out</h2>' +
+      '<p class="muted" style="margin-top:0">Drop each pen’s lbs in order; the scale should read the last column after each pen. Type the scale lbs for a pen if it got a different amount, and the rest is split by head.</p>' +
+      '<div class="scroll"><table class="combo"><thead><tr><th>Pen</th><th>Head</th><th>Drop (lbs)</th><th>Scale reads after</th><th>Scale lbs (optional)</th></tr></thead><tbody>' +
+      c.pens.map(function (n, i) {
+        return '<tr><td>' + esc(n) + '</td>' +
+          '<td><input type="number" inputmode="numeric" class="cHead" data-pen="' + esc(n) + '" value="' + esc(c.heads[n]) + '"></td>' +
+          '<td class="big" id="cDrop' + i + '"></td><td class="blue" id="cAfter' + i + '"></td>' +
+          '<td><input type="text" inputmode="decimal" class="cAct" data-pen="' + esc(n) + '" value="' + esc(c.actual[n] || '') + '" placeholder="lbs"></td></tr>';
+      }).join('') +
+      '</tbody><tfoot><tr><td>Total</td><td id="cHeadTot"></td><td id="cLbsTot"></td><td></td><td></td></tr></tfoot></table></div>';
+    $('comboMixed').value = c.mixed || '';
+    $('comboMixed').oninput = function () { c.mixed = this.value; c.confirm = null; refreshCombo(); };
+    Array.prototype.forEach.call(box.querySelectorAll('.cHead'), function (inp) {
+      inp.oninput = function () { c.heads[inp.getAttribute('data-pen')] = parseNum(inp.value) || 0; c.confirm = null; refreshCombo(); };
+      inp.onfocus = function () { this.select(); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('.cAct'), function (inp) {
+      inp.oninput = function () { c.actual[inp.getAttribute('data-pen')] = inp.value; c.confirm = null; refreshCombo(); };
+    });
+    refreshCombo();
+  }
+  // Updates the numbers only, so typing in a box doesn't lose its place.
+  function refreshCombo() {
+    var c = state.combo;
+    if (!c) return;
+    var k = comboCalc(), r = k.r;
+    $('comboSaveBtn').className = 'btn big';
+    if (!c.pens.length || !r) { $('comboSaveBtn').textContent = 'Save combined load'; return; }
+    $('comboLine').innerHTML = esc(r.name) + ' · ' + fmt(r.afTotal, 2) + ' lbs as-fed per head · ' + fmt(r.dmPct, 1) + '% DM<br>' +
+      '<b>One load for ' + c.pens.length + (c.pens.length === 1 ? ' pen' : ' pens') + ', ' + fmt(k.totalHead) + ' head.</b>';
+    $('comboMix').innerHTML = loadRows(r, k.totalHead).map(function (x) { return '<tr><td>' + esc(ingName(x.name)) + '</td><td>' + fmtR(x.lbs) + '</td><td>' + fmtR(x.run) + '</td></tr>'; }).join('');
+    $('comboPlanned').textContent = fmtR(k.planned);
+    k.rows.forEach(function (x, i) {
+      $('cDrop' + i).textContent = fmt(rnd(x.lbs)) + (x.typed ? ' (scale)' : '');
+      $('cAfter' + i).textContent = fmt(Math.max(0, rnd(x.after)));
+    });
+    $('cHeadTot').textContent = fmt(k.totalHead);
+    $('cLbsTot').textContent = fmt(k.mixed);
+    $('comboSaveBtn').textContent = 'Save combined load: ' + c.pens.length + (c.pens.length === 1 ? ' pen, ' : ' pens, ') + fmt(k.mixed) + ' lbs';
+    if (k.rest < -0.5) comboAlert('err', 'The scale lbs typed add up to ' + fmt(k.mixed - k.rest) + ', more than the ' + fmt(k.mixed) + ' lbs mixed.');
+    else if (k.rest > 0.5 && !k.restHead) comboAlert('warn', fmt(k.rest) + ' lbs of the load aren’t given to a pen. Clear one pen’s scale lbs so it gets the rest, or fix the lbs mixed.');
+    else comboAlert('', '');
+  }
+  function saveCombo() {
+    var c = state.combo;
+    if (!c) return;
+    var k = comboCalc(), r = k.r, fd = feedingDate();
+    if (c.pens.length < 2) { comboAlert('err', 'Pick at least two pens for a combined load (for one pen, use Cancel and tap the pen).'); return; }
+    if (!r) { comboAlert('err', 'These pens have no current ration, so it can’t be saved yet.'); return; }
+    if (c.pens.some(function (n) { return !(Number(c.heads[n]) > 0); })) { comboAlert('err', 'Type the head for every pen.'); return; }
+    if (!(k.mixed > 0)) { comboAlert('err', 'Nothing to save: the load is 0 lbs.'); return; }
+    if (k.rest < -0.5) { comboAlert('err', 'The scale lbs typed add up to more than was mixed. Fix them first.'); return; }
+    if (k.rest > 0.5 && !k.restHead) { comboAlert('err', 'Part of the load isn’t given to a pen. Clear one pen’s scale lbs so it gets the rest.'); return; }
+    var warnings = [];
+    var already = c.pens.filter(function (n) { return hasEntry(n, 'Fed', fd); });
+    if (already.length) warnings.push(esc(already.join(', ')) + (already.length === 1 ? ' already has' : ' already have') + ' a feeding for ' + nice(fd) + '. This goes in as an extra load (top-up).');
+    if (k.planned && Math.abs(k.mixed - k.planned) / k.planned >= 0.1) warnings.push(fmt(k.mixed) + ' lbs mixed is ' + fmt(Math.abs(k.mixed - k.planned)) + ' ' + (k.mixed > k.planned ? 'more' : 'less') + ' than the ' + fmt(k.planned) + ' lbs load.');
+    if (workDate() !== localDay(0)) warnings.push('This is for <b>' + nice(workDate()) + '</b>, not today.');
+    var sig = JSON.stringify([c.pens, c.heads, c.actual, k.mixed, fd]);
+    if (warnings.length && c.confirm !== sig) {
+      c.confirm = sig;
+      comboAlert('warn', warnings.join('<br>') + '<br><b>Tap Save again if that’s right.</b>');
+      $('comboSaveBtn').className = 'btn big warn';
+      return;
+    }
+    var group = newId(), at = nowStamp(), extra = $('comboNotes').value.trim();
+    var how = k.rows.some(function (x) { return x.typed; }) ? 'scale lbs' : 'split by head';
+    var note = 'Combined load: ' + c.pens.join(' + ') + ', ' + fmt(k.mixed) + ' lbs mixed (' + how + ')' + (extra ? ' · ' + extra : '');
+    k.rows.forEach(function (x) {
+      // The tracker works out feed used from head x ration, so the row's head is what these lbs feed
+      // (lbs / as-fed per head); the head typed is kept in the notes.
+      var lbs = Math.round(x.lbs), heq = r.afTotal ? Math.round(lbs / r.afTotal * 10) / 10 : x.head;
+      var e = { id: newId(), date: fd, type: 'Fed', pen: x.pen, rationVersion: r.version, head: heq, lbs: lbs,
+                dmFed: Math.round(lbs * r.dmPct / 100 * 10) / 10, dmPct: r.dmPct,
+                notes: note + (Math.abs(heq - x.head) >= 0.5 ? ' · ' + fmt(x.head) + ' head typed' : ''), enteredAt: at };
+      queueEntry(e, { id: e.id, date: e.date, type: 'Fed', pen: e.pen, head: e.head, lbs: e.lbs, notes: e.notes, enteredAt: at, group: group, sent: false });
+    });
+    state.combo = null;
+    $('comboCard').classList.add('hide');
+    renderPens(); renderHistory(); renderStatus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    sync();
+  }
+
+  function askDuplicate(p, e, sig) {
+    var fed = e.type === 'Fed';
+    $('saveBtn').classList.add('hide');
+    $('entryMsg').innerHTML = '<div class="msg warn"><b>' + esc(p.pen) + ' already has a ' + (fed ? 'feeding' : 'weighback') + ' for ' + nice(workDate()) + '.</b><br>' +
+      (fed ? 'Is this a second load?' : 'Is this a second weighback for the same day?') + '</div>' +
+      '<div class="row"><button class="btn warn" id="dupYes">' + (fed ? 'Yes, second load: save it' : 'Yes, save another') + '</button>' +
+      '<button class="btn light" id="dupNo">No, it’s already in: cancel</button></div>';
+    $('dupYes').onclick = function () { state.dupOk = sig; $('saveBtn').classList.remove('hide'); $('entryMsg').innerHTML = ''; save(); };
+    $('dupNo').onclick = function () {
+      state.pen = null; state.confirm = null; state.dupOk = null;
+      $('saveBtn').classList.remove('hide'); $('entryMsg').innerHTML = '';
+      $('entryCard').classList.add('hide'); renderPens();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  }
+
+  // Entries saved together as one combined load share a group: delete or void them together.
+  function groupIds(id) {
+    var h = hist.filter(function (x) { return x.id === id; })[0];
+    if (!h || !h.group) return [id];
+    return hist.filter(function (x) { return x.group === h.group; }).map(function (x) { return x.id; });
+  }
+  function removeEntry(id) {
+    var ids = {}; groupIds(id).forEach(function (i) { ids[i] = true; });
+    queue = queue.filter(function (e) { return !ids[e.id]; });
+    hist = hist.filter(function (h) { return !ids[h.id]; });
+    store(KEY_QUEUE, queue); store(KEY_HIST, hist);
+    renderHistory(); renderPens(); renderStatus(); renderBatchHistory();
+  }
+
+  function wireDeletes(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('.x'), function (b) {
+      var isVoid = b.classList.contains('v');
+      b.onclick = function () {
+        if (b.getAttribute('data-sure')) { if (isVoid) voidEntry(b.getAttribute('data-id')); else removeEntry(b.getAttribute('data-id')); }
+        else { b.setAttribute('data-sure', '1'); b.textContent = isVoid ? 'Tap again to void' : 'Tap to delete'; }
+      };
+    });
+  }
+
+  /* ---------- void (v15) ----------
+     An entry already sent to the sheet can be voided on the day it was entered. The row stays in the sheet,
+     marked "Voided", and the tracker stops counting it. Older entries are fixed in the sheet. */
+  function enteredDay(h) { var d = String(h.enteredAt || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : h.date; }
+  function canVoid(h) { return enteredDay(h) === nowStamp().slice(0, 10) || enteredDay(h) === localDay(0); }
+  function voidEntry(id) {
+    var ids = groupIds(id);
+    var e = { id: newId(), type: 'Void', targets: ids, enteredAt: nowStamp() };
+    queue.push(e); store(KEY_QUEUE, queue);
+    hist.forEach(function (h) { if (ids.indexOf(h.id) >= 0) h.voided = true; });
+    var cut = localDay(-3);
+    ids.forEach(function (i) { voids[i] = localDay(0); });
+    Object.keys(voids).forEach(function (i) { if (voids[i] < cut) delete voids[i]; });
+    store(KEY_HIST, hist); store(KEY_VOIDS, voids);
+    renderHistory(); renderPens(); renderStatus(); renderBatchHistory();
+    if (!$('viewMixes').classList.contains('hide')) renderMixes();
+    sync();
+  }
+  function rightSide(h, v) {
+    if (v[h.id]) return '<span class="tag void">Voided</span>';
+    if (!h.sent) return '<span class="tag wait">Waiting</span><button class="x" data-id="' + esc(h.id) + '">Delete</button>';
+    return '<span class="tag sent">Sent</span>' + (canVoid(h) ? '<button class="x v" data-id="' + esc(h.id) + '">Void</button>' : '');
+  }
+
+  function renderHistory() {
+    var el = $('history');
+    // This tablet's entries, plus today's entries from other tablets (so a double save can be voided from either).
+    var mine = {}, today = nowStamp().slice(0, 10), v = voidedIds();
+    var list = hist.filter(function (h) { if (h.type === 'Batch') return false; mine[h.id] = true; return true; });
+    ((data && data.recent) || []).forEach(function (r) { if (!mine[r.id] && String(r.enteredAt || '').slice(0, 10) === today) list.push(r); });
+    list.sort(function (a, b) { return String(a.enteredAt || '') < String(b.enteredAt || '') ? 1 : -1; });
+    list = list.slice(0, 40);
+    if (!list.length) { el.innerHTML = '<p class="muted">Nothing yet.</p>'; return; }
+    el.innerHTML = list.map(function (h) {
+      var what = h.type === 'Fed' ? 'Fed ' + fmt(h.head) + ' head · ' + fmt(h.lbs) + ' lbs' : 'Weighback ' + fmt(h.lbs) + ' lbs';
+      var when = h.type === 'Fed' ? nice(h.date) : nice(h.takenOn || shiftDay(h.date, 1));
+      return '<div class="entry' + (v[h.id] ? ' void' : '') + '"><div class="main"><b>' + esc(h.pen) + '</b> · ' + what +
+        '<small>' + when + (h.notes ? ' · ' + esc(h.notes) : '') + ' · entered ' + esc(String(h.enteredAt || '').slice(11)) + (mine[h.id] ? '' : ' (other tablet)') + '</small></div>' +
+        rightSide(h, v) + '</div>';
+    }).join('');
+    wireDeletes(el);
+  }
+
+  /* ---------- rations view ---------- */
+  function renderRations() {
+    var chips = $('rationChips');
+    if (!data) { chips.innerHTML = '<p class="muted">Loading…</p>'; return; }
+    var list = rationsInUse();
+    $('loadedAt').textContent = 'Rations that a pen is on today. Loaded from the sheet ' + data.updated + '. Change rations, pens and head counts in the sheet, then tap Reload.';
+    if (!state.ration || !list.some(function (r) { return r.name === state.ration; })) state.ration = list.length ? list[0].name : null;
+    chips.innerHTML = list.map(function (r) {
+      return '<button class="chip' + (r.name === state.ration ? ' on' : '') + '" data-r="' + esc(r.name) + '">' + esc(r.name) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(chips.querySelectorAll('.chip'), function (b) {
+      b.onclick = function () { state.ration = b.getAttribute('data-r'); renderRations(); };
+    });
+
+    var r = rationByName(state.ration), out = $('rationDetail');
+    if (!r) { out.innerHTML = ''; return; }
+    var pens = data.pens.filter(function (p) { return p.ration === r.name; });
+    var ing = r.ingredients;
+
+    var html = '<div class="card"><h2>' + esc(r.name) + ' · per head per day</h2>' +
+      '<p class="muted" style="margin-top:0">Version starting ' + esc(r.date) + ' · TMR ' + fmt(r.dmPct, 1) + '% DM</p>' +
+      '<div class="scroll"><table><thead><tr><th>Ingredient (load order)</th><th>As-fed lbs</th><th>DM lbs</th></tr></thead><tbody>' +
+      ing.map(function (i) { return '<tr><td>' + esc(ingName(i.name)) + '</td><td>' + fmt(i.af, 2) + '</td><td>' + fmt(i.dm, 2) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>Total</td><td>' + fmt(r.afTotal, 2) + '</td><td>' + fmt(r.dmTotal, 2) + '</td></tr></tfoot></table></div></div>';
+
+    if (pens.length) {
+      html += '<div class="card"><h2>Pounds to add (as-fed), per load</h2><p class="muted" style="margin-top:0">Uses each pen’s last head fed, or the sheet’s head count. Rounded for the scale.</p><div class="scroll"><table><thead><tr><th>Pen</th><th>Head</th>' +
+        ing.map(function (i) { return '<th>' + esc(ingName(i.name)) + '</th>'; }).join('') + '<th>Load total</th></tr></thead><tbody>';
+      pens.forEach(function (p) {
+        var head = defaultHead(p).head, rows = loadRows(r, head / (p.loads || 1));
+        html += '<tr><td>' + esc(p.pen) + (p.loads > 1 ? ' (' + p.loads + ' loads)' : '') + '</td><td>' + fmt(head) + '</td>' +
+          rows.map(function (x) { return '<td>' + fmtR(x.lbs) + '</td>'; }).join('') + '<td><b>' + fmtR(rows.length ? rows[rows.length - 1].run : 0) + '</b></td></tr>';
+      });
+      html += '</tbody></table></div></div>';
+
+      html += '<div class="card"><h2>Scale reading after each ingredient</h2><div class="scroll"><table><thead><tr><th>Pen</th>' +
+        ing.map(function (i) { return '<th>' + esc(ingName(i.name)) + '</th>'; }).join('') + '</tr></thead><tbody>';
+      pens.forEach(function (p) {
+        var rows = loadRows(r, defaultHead(p).head / (p.loads || 1));
+        html += '<tr><td>' + esc(p.pen) + '</td>' + rows.map(function (x) { return '<td>' + fmtR(x.run) + '</td>'; }).join('') + '</tr>';
+      });
+      html += '</tbody></table></div></div>';
+    }
+    out.innerHTML = html;
+  }
+
+  /* ---------- mixes view ---------- */
+  // Lbs logged on this tablet since the sheet was loaded, so on-hand doesn't look stale after saving a batch.
+  function unsentBatchLbs(mix) {
+    return hist.filter(function (h) { return h.type === 'Batch' && h.mix === mix && !h.sent && !h.voided; }).reduce(function (s, h) { return s + (h.lbs || 0); }, 0);
+  }
+
+  function renderMixes() {
+    var st = $('stock');
+    if (!data) { st.innerHTML = '<p class="muted">Loading…</p>'; return; }
+    var mixes = data.mixes || [];
+    if (!mixes.length) { st.innerHTML = '<div class="msg err">No mixes found on the Mixes tab.</div>'; return; }
+    st.innerHTML = mixes.map(function (m) {
+      var extra = unsentBatchLbs(m.name);
+      var on = m.onHand === null ? null : m.onHand;
+      var low = m.days !== null && m.days <= 3;
+      return '<div class="card"><h3>' + esc(m.name) + '</h3>' +
+        '<div class="muted">' + (m.recipe ? 'Recipe: ' + esc(m.recipe) : 'No recipe name') + '</div>' +
+        '<div class="facts">' +
+          '<div><small>On hand</small><b>' + (on === null ? '–' : fmt(on)) + '</b> lbs</div>' +
+          '<div><small>Fed per day</small><b>' + fmt(m.perDay) + '</b> lbs</div>' +
+          '<div><small>Days left</small><b>' + (m.days === null ? '–' : fmt(m.days, 1)) + '</b></div>' +
+        '</div>' +
+        (extra ? '<p class="muted" style="margin:8px 0 0">+ ' + fmt(extra) + ' lbs made on this tablet, not sent yet.</p>' : '') +
+        (m.status ? '<p style="margin:8px 0 0"><span class="tag ' + (low || /negative|no count/i.test(m.status) ? 'low' : 'sent') + '">' + esc(m.status) + '</span></p>' : '') +
+        '</div>';
+    }).join('');
+    $('stockNote').textContent = 'On hand is from the sheet (' + data.updated + '). It goes up when a batch is saved and down as the mix is fed. Count mixes on the Counts tab to correct it.';
+
+    if (!state.mix || !mixByName(state.mix)) state.mix = mixes[0].name;
+    $('mixChips').innerHTML = mixes.map(function (m) {
+      return '<button class="chip' + (m.name === state.mix ? ' on' : '') + '" data-m="' + esc(m.name) + '">' + esc(m.name) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call($('mixChips').querySelectorAll('.chip'), function (b) {
+      b.onclick = function () { selectMix(b.getAttribute('data-m')); };
+    });
+    if (!$('batchIn').value && sizes[state.mix]) $('batchIn').value = sizes[state.mix];
+    renderBatch();
+    renderBatchHistory();
+  }
+
+  function selectMix(name) {
+    state.mix = name; state.bconfirm = null;
+    $('batchIn').value = sizes[name] || '';
+    $('batchMsg').innerHTML = ''; $('batchSaveBtn').className = 'btn big';
+    renderMixes();
+  }
+
+  function batchRows(m, size) {
+    var run = 0;
+    return m.ingredients.map(function (i) { var lbs = rnd(i.share * size); run = Math.round((run + lbs) * 10) / 10; return { name: i.name, lbs: lbs, run: run }; });
+  }
+
+  function renderBatch() {
+    var m = mixByName(state.mix), box = $('batchBox');
+    if (!m) { box.innerHTML = ''; $('recipeLine').textContent = ''; return; }
+    $('recipeLine').innerHTML = '<b>' + esc(m.name) + '</b>' + (m.recipe ? ' · recipe ' + esc(m.recipe) + (m.since ? ' (since ' + nice(m.since) + ')' : '') : '') + (m.dmPct ? ' · ' + fmt(m.dmPct, 1) + '% DM' : '');
+    var size = parseNum($('batchIn').value) || 0;
+    $('batchHint').textContent = m.perDay > 0 && size ? 'About ' + fmt(size / m.perDay, 1) + ' days of ' + m.name + ' at today’s feeding (' + fmt(m.perDay) + ' lbs a day).' : 'Type the batch size in lbs as-fed.';
+    if (!m.ingredients.length) { box.innerHTML = '<div class="msg err">No recipe for ' + esc(m.name) + ' on the Mixes tab.</div>'; $('batchSaveBtn').textContent = 'Save batch'; return; }
+    var rows = batchRows(m, size), total = rows.length ? rows[rows.length - 1].run : 0;
+    box.innerHTML = size ? '<div class="scroll"><table class="mix"><thead><tr><th>Add, in order</th><th>Lbs</th><th>Scale reads</th></tr></thead><tbody>' +
+      rows.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td>' + fmtR(x.lbs) + '</td><td>' + fmtR(x.run) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td>Batch total</td><td>' + fmtR(total) + '</td><td></td></tr></tfoot></table></div>' : '';
+    $('batchSaveBtn').textContent = size ? 'Save batch: ' + fmt(total) + ' lbs ' + m.name : 'Save batch';
+  }
+
+  function batchAlert(kind, text) { $('batchMsg').innerHTML = '<div class="msg ' + kind + '">' + text + '</div>'; }
+
+  function saveBatch() {
+    var m = mixByName(state.mix);
+    if (!m) return;
+    var size = parseNum($('batchIn').value);
+    if (!size || size <= 0) { batchAlert('err', 'Type the batch size in lbs.'); return; }
+    if (!m.ingredients.length) { batchAlert('err', 'This mix has no recipe on the Mixes tab.'); return; }
+    var date = $('batchDate').value || localDay(0), warnings = [];
+    var rows = batchRows(m, size), total = rows[rows.length - 1].run;
+    if (allBatches().some(function (b) { return b.mix === m.name && b.date === date; })) warnings.push('A ' + esc(m.name) + ' batch is already logged for ' + nice(date) + '.');
+    if (date > localDay(0)) warnings.push('That date is in the future.');
+    if (m.perDay > 0 && size / m.perDay > 120) warnings.push('That’s about ' + fmt(size / m.perDay) + ' days of feed.');
+    var sig = [m.name, date, total].join('|');
+    if (warnings.length && state.bconfirm !== sig) {
+      state.bconfirm = sig;
+      batchAlert('warn', warnings.join('<br>') + '<br><b>Tap Save again if that’s right.</b>');
+      $('batchSaveBtn').className = 'btn big warn';
+      return;
+    }
+    var e = { id: newId(), type: 'Batch', date: date, mix: m.name, recipe: m.recipe, lbs: total,
+              ingredients: rows.map(function (x) { return { name: x.name, lbs: x.lbs }; }),
+              notes: $('batchNotes').value.trim(), enteredAt: nowStamp() };
+    queueEntry(e, { id: e.id, type: 'Batch', date: e.date, mix: e.mix, recipe: e.recipe, lbs: e.lbs, notes: e.notes, enteredAt: e.enteredAt, sent: false });
+    sizes[m.name] = size; store(KEY_SIZE, sizes);
+    state.bconfirm = null;
+    $('batchNotes').value = ''; $('batchSaveBtn').className = 'btn big';
+    batchAlert('ok', 'Saved ' + fmt(total) + ' lbs of ' + esc(m.name) + ' for ' + nice(date) + '.');
+    renderMixes(); renderStatus();
+    sync();
+  }
+
+  function renderBatchHistory() {
+    var el = $('batchHistory');
+    var list = allBatches(true).slice(0, 30), v = voidedIds();
+    if (!list.length) { el.innerHTML = '<p class="muted">No batches yet.</p>'; return; }
+    el.innerHTML = list.map(function (h) {
+      return '<div class="entry' + (v[h.id] ? ' void' : '') + '"><div class="main"><b>' + esc(h.mix) + '</b> · ' + fmt(h.lbs) + ' lbs' +
+        '<small>' + nice(h.date) + (h.recipe ? ' · ' + esc(h.recipe) : '') + (h.notes ? ' · ' + esc(h.notes) : '') + '</small></div>' +
+        (h.id ? rightSide(h, v) : '<span class="tag sent">Sent</span>') + '</div>';
+    }).join('');
+    wireDeletes(el);
+  }
+
+  /* ---------- orders + messages ---------- */
+  // A tap changes the button at once; the change is sent (and Matt emailed) once the taps stop for a few seconds,
+  // so a quick double tap sends one "Out" email. Tapping back to where it started sends nothing.
+  var ORDER_DELAY = 3000;
+  var pendingTap = {};
+  function orderFeed(f) { if (!data || !data.orders) return null; for (var i = 0; i < data.orders.length; i++) if (data.orders[i].feed === f) return data.orders[i]; return null; }
+  function queuedOrder(f) { for (var i = queue.length - 1; i >= 0; i--) if (queue[i].type === 'Order' && queue[i].feed === f) return queue[i]; return null; }
+  function committedStatus(f) { var q = queuedOrder(f); if (q) return q.status; var o = orderFeed(f); return o ? o.status : 'OK'; }
+  function shownStatus(f) { return pendingTap[f] ? pendingTap[f].status : committedStatus(f); }
+  function setWho(v) { who = String(v || '').trim(); store(KEY_WHO, who); }
+  function addOhist(h) { ohist.unshift(h); ohist = ohist.slice(0, 100); store(KEY_OHIST, ohist); }
+
+  function tapFeed(f) {
+    var cur = shownStatus(f);
+    var next = cur === 'OK' ? 'Low' : cur === 'Low' ? 'Out' : 'OK';
+    var p = pendingTap[f];
+    if (p) clearTimeout(p.timer); else p = pendingTap[f] = { base: committedStatus(f) };
+    p.status = next;
+    p.timer = setTimeout(function () { commitTap(f); }, ORDER_DELAY);
+    renderFeeds();
+  }
+  function commitTap(f) {
+    var p = pendingTap[f]; delete pendingTap[f];
+    if (p && p.status !== p.base) {
+      var e = { id: newId(), type: 'Order', feed: f, status: p.status, from: who, enteredAt: nowStamp() };
+      queue.push(e); store(KEY_QUEUE, queue);
+      addOhist({ id: e.id, type: 'Order', feed: f, status: p.status, from: who, enteredAt: e.enteredAt, sent: false });
+      sync();
+    }
+    renderFeeds(); renderOrderHistory(); renderStatus();
+  }
+  function flushTaps() { Object.keys(pendingTap).forEach(function (f) { clearTimeout(pendingTap[f].timer); commitTap(f); }); }
+
+  function renderFeeds() {
+    var el = $('feeds');
+    if (!data) { el.innerHTML = '<p class="muted">Loading feeds from the sheet…</p>'; return; }
+    if (!data.orders) { el.innerHTML = '<p class="muted">Tap Reload from sheet to load the feeds.</p>'; return; }
+    if (!data.orders.length) { el.innerHTML = '<p class="muted">No purchased feeds on the Feeds tab.</p>'; return; }
+    el.innerHTML = data.orders.map(function (o) {
+      var s = shownStatus(o.feed), cls = s === 'Low' ? ' low' : s === 'Out' ? ' out' : '', sub = '';
+      if (pendingTap[o.feed]) sub = 'Tap again to change. Sends in a moment.';
+      else if (queuedOrder(o.feed)) sub = 'Waiting to send';
+      else if (s !== 'OK' && o.sinceNice) sub = 'Since ' + o.sinceNice + (o.by ? ' · ' + o.by : '');
+      return '<button class="feed' + cls + '" data-feed="' + esc(o.feed) + '"><b>' + esc(o.feed) + '</b>' +
+        '<span class="st">' + (s === 'OK' ? 'OK' : s.toUpperCase()) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('.feed'), function (b) {
+      b.onclick = function () { tapFeed(b.getAttribute('data-feed')); };
+    });
+  }
+
+  function noteLine(h) {
+    var tag = h.sent ? '<span class="tag sent">Sent</span>' : '<span class="tag wait">Waiting</span>';
+    var day = String(h.enteredAt || '').slice(0, 10), when = (day ? nice(day) + ' ' : '') + String(h.enteredAt || '').slice(11);
+    var by = '<small>' + esc(when) + (h.from ? ' · ' + esc(h.from) : '') + '</small>';
+    if (h.type === 'Order') return '<div class="entry"><div class="main"><b>' + esc(h.feed) + '</b> → ' + (h.status === 'OK' ? 'OK' : esc(String(h.status).toUpperCase())) + by + '</div>' + tag + '</div>';
+    return '<div class="entry"><div class="main" style="white-space:pre-wrap">' + esc(h.text) + by + '</div>' + tag + '</div>';
+  }
+  function renderOrderHistory() {
+    var l = ohist.filter(function (h) { return h.type === 'Order'; }).slice(0, 20);
+    $('orderHistory').innerHTML = l.length ? l.map(noteLine).join('') : '<p class="muted">Nothing yet.</p>';
+  }
+  function renderMsgHistory() {
+    var l = ohist.filter(function (h) { return h.type === 'Message'; }).slice(0, 20);
+    $('msgHistory').innerHTML = l.length ? l.map(noteLine).join('') : '<p class="muted">No messages yet.</p>';
+  }
+  function sendMessage() {
+    var t = $('msgIn').value.trim();
+    if (!t) { $('msgMsg').innerHTML = '<div class="msg err">Type a message first.</div>'; return; }
+    var e = { id: newId(), type: 'Message', text: t, from: who, enteredAt: nowStamp() };
+    queue.push(e); store(KEY_QUEUE, queue);
+    addOhist({ id: e.id, type: 'Message', text: t, from: who, enteredAt: e.enteredAt, sent: false });
+    $('msgIn').value = '';
+    $('msgMsg').innerHTML = '<div class="msg ok">' + (state.online === false ? 'Saved on the tablet. It will go to Matt when there’s signal.' : 'Sending to Matt…') + '</div>';
+    renderMsgHistory(); renderStatus(); sync();
+  }
+
+  /* ---------- wiring ---------- */
+  function setType(t) {
+    state.type = t; state.pen = null; state.confirm = null; state.combo = null; $('comboCard').classList.add('hide');
+    Array.prototype.forEach.call($('typeSeg').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-type') === t); });
+    $('entryCard').classList.add('hide');
+    renderDateHint(); renderPens();
+  }
+  function dateChanged() { state.pen = null; state.confirm = null; $('entryCard').classList.add('hide'); if (state.combo) state.combo.confirm = null; renderDateHint(); renderPens(); }
+  function showTab(t) {
+    ['enter', 'rations', 'mixes', 'orders', 'message'].forEach(function (k) {
+      var cap = k.charAt(0).toUpperCase() + k.slice(1);
+      $('tab' + cap).classList.toggle('on', t === k);
+      $('view' + cap).classList.toggle('hide', t !== k);
+    });
+    if (t === 'rations') renderRations();
+    if (t === 'mixes') renderMixes();
+    if (t === 'orders') { renderFeeds(); renderOrderHistory(); }
+    if (t === 'message') renderMsgHistory();
+  }
+  function renderAll() { renderDateHint(); renderPens(); if (state.combo) renderCombo(); renderHistory(); renderStatus(); renderRations(); renderMixes(); renderFeeds(); renderOrderHistory(); renderMsgHistory(); }
+  function bumpHead(n) { var v = (parseNum($('headIn').value) || 0) + n; $('headIn').value = Math.max(0, v); clearConfirm(); renderMix(); renderSaveLabel(); }
+
+  Array.prototype.forEach.call($('typeSeg').querySelectorAll('button'), function (b) { b.onclick = function () { setType(b.getAttribute('data-type')); }; });
+  // Date: always today (Manitoba, from 1 a.m.). "Change date" is the extra step for missed entries.
+  function backToToday() { state.pastDate = null; $('datePicker').classList.add('hide'); dateChanged(); }
+  $('changeDateBtn').onclick = function () {
+    $('date').max = localDay(0); $('date').value = workDate();
+    $('datePicker').classList.remove('hide'); renderDateHint();
+  };
+  $('date').onchange = function () {
+    var v = $('date').value, t = localDay(0);
+    if (!v || v > t) { $('date').value = workDate(); return; }
+    state.pastDate = v === t ? null : v; dateChanged();
+  };
+  $('todayBtn').onclick = backToToday;
+  // If the app is left open overnight, move to the new day on its own.
+  var lastDay = localDay(0);
+  function checkDay() {
+    var t = localDay(0);
+    if (t === lastDay) return;
+    lastDay = t; $('batchDate').value = t; state.bconfirm = null;
+    backToToday();
+  }
+  setInterval(checkDay, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDay(); });
+  window.addEventListener('focus', checkDay);
+  $('headIn').oninput = function () { clearConfirm(); renderMix(); renderSaveLabel(); };
+  $('headIn').onfocus = function () { this.select(); };
+  $('minusBtn').onclick = function () { bumpHead(-1); };
+  $('plusBtn').onclick = function () { bumpHead(1); };
+  $('wbIn').oninput = function () { clearConfirm(); renderWbDm(); };
+  $('saveBtn').onclick = save;
+  $('comboBtn').onclick = startCombo;
+  $('comboCancelBtn').onclick = endCombo;
+  $('comboSaveBtn').onclick = saveCombo;
+  $('batchDate').value = localDay(0);
+  $('batchDate').onchange = function () { state.bconfirm = null; $('batchMsg').innerHTML = ''; $('batchSaveBtn').className = 'btn big'; };
+  $('batchTodayBtn').onclick = function () { $('batchDate').value = localDay(0); state.bconfirm = null; };
+  $('batchIn').oninput = function () { state.bconfirm = null; $('batchMsg').innerHTML = ''; $('batchSaveBtn').className = 'btn big'; renderBatch(); };
+  $('batchIn').onfocus = function () { this.select(); };
+  $('batchSaveBtn').onclick = saveBatch;
+  $('syncBtn').onclick = function () { if (queue.length) sync(); else fetchData(false); };
+  $('reloadBtn').onclick = function () { fetchData(true); };
+  $('reloadBtn2').onclick = function () { fetchData(true); };
+  $('tabEnter').onclick = function () { showTab('enter'); };
+  $('tabRations').onclick = function () { showTab('rations'); };
+  $('tabMixes').onclick = function () { showTab('mixes'); };
+  $('tabOrders').onclick = function () { showTab('orders'); };
+  $('tabMessage').onclick = function () { showTab('message'); };
+  $('reloadBtn3').onclick = function () { fetchData(true); };
+  $('whoIn').value = who; $('whoIn2').value = who;
+  $('whoIn').oninput = function () { setWho(this.value); $('whoIn2').value = this.value; };
+  $('whoIn2').oninput = function () { setWho(this.value); $('whoIn').value = this.value; };
+  $('msgSendBtn').onclick = sendMessage;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flushTaps(); });
+  window.addEventListener('online', sync);
+  setInterval(sync, 45000);
+
+  // Auto-refresh (v11): pick up sheet changes (rations, pens, mixes, head counts) without a manual reload.
+  // Checks every 5 minutes while the app is on screen, and when the tablet wakes or the app comes back to the front.
+  // New data waits while a feeder is partway through an entry (pen picked, question open or typing),
+  // and goes in once they save or cancel.
+  var AUTO_REFRESH_MS = 5 * 60 * 1000, lastAutoFetch = Date.now(), pendingData = null, autoFetching = false;
+  function midEntry() {
+    var a = document.activeElement;
+    return !!(state.pen || state.combo || state.confirm || state.bconfirm || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+  }
+  function applyPending() {
+    if (!pendingData || midEntry()) return;
+    var d = pendingData; pendingData = null;
+    if (JSON.stringify(d) === JSON.stringify(data)) return;
+    data = d; store(KEY_DATA, d); renderAll();
+  }
+  function autoRefresh(woke) {
+    if (!hasServer || document.hidden || autoFetching) return;
+    var wait = woke ? 60000 : AUTO_REFRESH_MS;
+    if (Date.now() - lastAutoFetch < wait) { applyPending(); return; }
+    autoFetching = true; lastAutoFetch = Date.now();
+    google.script.run
+      .withSuccessHandler(function (d) { autoFetching = false; state.online = true; pendingData = d; applyPending(); renderStatus(); })
+      .withFailureHandler(function () { autoFetching = false; })
+      .getAppData();
+  }
+  setInterval(function () { autoRefresh(false); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) autoRefresh(true); });
+  window.addEventListener('focus', function () { autoRefresh(true); });
+
+  renderAll();
+  fetchData(false);
+})();
+</script>
+</body>
+</html>
