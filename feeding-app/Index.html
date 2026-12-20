@@ -82,6 +82,12 @@
   .combo td input { width: 96px; font-size: 18px; padding: 8px; text-align: right; }
   .combo td.big { font-weight: 700; font-size: 19px; }
   .combo td.blue { color: var(--blue); }
+  .news { position: fixed; inset: 0; background: rgba(20,30,25,.55); z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 40px 14px; overflow-y: auto; }
+  .news .card { max-width: 640px; width: 100%; margin: 0; }
+  .news .item { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .news .item:last-of-type { border-bottom: 0; }
+  .news .item small { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .news .item div { white-space: pre-wrap; font-size: 18px; }
   .x { border: 0; background: var(--red-2); color: var(--red); font-weight: 700; border-radius: 8px; padding: 8px 12px; font-size: 15px; }
   .muted { color: var(--muted); font-size: 14px; }
   .hide { display: none !important; }
@@ -293,7 +299,8 @@
   var queue = load(KEY_QUEUE, []);
   var hist = load(KEY_HIST, []);      // entries made on this tablet
   var sizes = load(KEY_SIZE, {});     // last batch size per mix
-  var KEY_VOIDS = 'msf_voids_v1', voids = load(KEY_VOIDS, {});   // ids voided on this tablet (v15), kept a few days
+  var KEY_VOIDS = 'msf_voids_v1', voids = load(KEY_VOIDS, {});
+  var KEY_NEWS = 'msf_news_seen_v1', newsSeen = load(KEY_NEWS, {});   // app messages already read on this tablet (v16)   // ids voided on this tablet (v15), kept a few days
   var KEY_WHO = 'msf_who_v1', KEY_OHIST = 'msf_orders_v1';
   var who = load(KEY_WHO, '');         // name typed on the Orders / Message tabs
   var ohist = load(KEY_OHIST, []);     // feed taps and messages sent from this tablet
@@ -448,7 +455,7 @@
       .withSuccessHandler(function (d) {
         data = d; pendingData = null; store(KEY_DATA, d); state.online = true;
         $('reloadBtn').textContent = 'Reload from sheet'; $('reloadBtn2').textContent = 'Reload from sheet'; $('reloadBtn3').textContent = 'Reload from sheet';
-        renderAll(); sync();
+        renderAll(); sync(); showNews();
       })
       .withFailureHandler(function (err) {
         state.online = false; $('reloadBtn').textContent = 'Reload from sheet'; $('reloadBtn2').textContent = 'Reload from sheet'; $('reloadBtn3').textContent = 'Reload from sheet';
@@ -1039,6 +1046,30 @@
     sync();
   }
 
+  /* ---------- app messages (v16) ----------
+     Matt types a message and a start date on the sheet's "App Messages" tab (new features, new rations...).
+     It pops up when the app opens on or after that day, once per tablet, until the feeder taps Got it.
+     It waits while a feeder is partway through an entry. */
+  function unreadNews() { return ((data && data.news) || []).filter(function (n) { return n.id && !newsSeen[n.id]; }); }
+  function showNews() {
+    if ($('newsBox') || midEntry()) return;
+    var list = unreadNews();
+    if (!list.length) return;
+    var el = document.createElement('div');
+    el.className = 'news'; el.id = 'newsBox';
+    el.innerHTML = '<div class="card"><h2>' + (list.length === 1 ? 'Message from Matt' : list.length + ' messages from Matt') + '</h2>' +
+      list.map(function (n) { return '<div class="item"><small>' + esc(nice(n.from)) + '</small><div>' + esc(n.text) + '</div></div>'; }).join('') +
+      '<button class="btn big" id="newsOk" style="margin-top:12px">Got it</button></div>';
+    document.body.appendChild(el);
+    $('newsOk').onclick = function () {
+      var keep = {};
+      ((data && data.news) || []).forEach(function (n) { if (newsSeen[n.id]) keep[n.id] = newsSeen[n.id]; });
+      list.forEach(function (n) { keep[n.id] = localDay(0); });
+      newsSeen = keep; store(KEY_NEWS, newsSeen);
+      el.remove();
+    };
+  }
+
   function askDuplicate(p, e, sig) {
     var fed = e.type === 'Fed';
     $('saveBtn').classList.add('hide');
@@ -1445,8 +1476,8 @@
   function applyPending() {
     if (!pendingData || midEntry()) return;
     var d = pendingData; pendingData = null;
-    if (JSON.stringify(d) === JSON.stringify(data)) return;
-    data = d; store(KEY_DATA, d); renderAll();
+    if (JSON.stringify(d) === JSON.stringify(data)) { showNews(); return; }
+    data = d; store(KEY_DATA, d); renderAll(); showNews();
   }
   function autoRefresh(woke) {
     if (!hasServer || document.hidden || autoFetching) return;
@@ -1463,6 +1494,7 @@
   window.addEventListener('focus', function () { autoRefresh(true); });
 
   renderAll();
+  showNews();
   fetchData(false);
 })();
 </script>
