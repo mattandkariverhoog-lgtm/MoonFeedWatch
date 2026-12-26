@@ -10,3 +10,10 @@ Installable home-screen version of the feed inventory app: https://mattandkarive
 The screen is the same Index.html the Apps Script inventory app serves. Here it reaches the Feed Inventory Tracker
 through the inventory script's data link (doPost) with a per-device key. Set a device up once with
 `inventory/?key=KEY&api=DEPLOYMENT_ID`; the key is never stored in this repo.
+
+# Moonshadow Feeding (feeding/)
+
+Installable home-screen version of the feeding app: https://mattandkariverhoog-lgtm.github.io/MoonFeedWatch/feeding/
+It loads the live feeding app's own screen from the Feed Tracker's Apps Script, so deploying a new version there updates it too.
+It opens on any phone, whatever Google accounts are signed in. Set a device up once with `feeding/#key=KEY`; the key is
+never stored in this repo.

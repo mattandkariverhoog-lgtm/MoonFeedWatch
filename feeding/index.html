@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moonshadow Feeding</title>
+<meta name="theme-color" content="#2f6b3f">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icons/favicon-48.png">
+</head>
+<body style="font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f4f1ea;color:#1d2320">
+<div id="boot" style="padding:24px;font-size:18px">Loading the feeding app…</div>
+<script>
+/*
+ * Moonshadow Feeding: installable version, for any phone whatever Google accounts are on it.
+ * The feeding app itself lives in the Feed Tracker's Apps Script (Index.html). This page loads that same screen
+ * from the live app and runs it here, so a new version of the live app shows up here by itself.
+ * Calls to the sheet go through the Apps Script data link with this device's key.
+ * Setup, once per device: open this page with #key=THE_KEY (Matt has the link). The key is never stored in this repo.
+ */
+(function () {
+  // The live "1.1 Feed Tracker" deployment, not the scale screen's.
+  var API = 'https://script.google.com/macros/s/AKfycbydg3zekjgXSkk5cfTsF0OIZZu1xT2IdKVR1yKq2HXe9qp9nb2E0PP-x8EJ7ebZTuJo7g/exec';
+  var boot = document.getElementById('boot');
+  // iPhones give a home-screen app its own empty storage, so there the key has to stay in the address that gets
+  // saved to the home screen, and the manifest (whose start address has no key) is left out.
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var m = (location.hash + '&' + location.search.slice(1)).match(/[#&]key=([^&]+)/);
+  if (m) {
+    localStorage.setItem('msf_feeding_key', decodeURIComponent(m[1]));
+    if (!IOS) history.replaceState(null, '', location.pathname);
+  }
+  var KEY = localStorage.getItem('msf_feeding_key');
+  var HEAD = '<title>Moonshadow Feeding</title><meta name="theme-color" content="#2f6b3f"><link rel="icon" href="icons/favicon-48.png">' +
+    '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Feeding">' +
+    (IOS ? '<meta name="apple-mobile-web-app-capable" content="yes">' : '<link rel="manifest" href="manifest.webmanifest">');
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  // Opening the setup link while the page is already open only changes the part after #.
+  window.addEventListener('hashchange', function () { if (/key=/.test(location.hash)) location.reload(); });
+
+  if (!KEY) { boot.textContent = 'This phone hasn’t been set up yet. Open the setup link Matt sent once, then use the home-screen icon.'; return; }
+
+  // google.script.run, the way the Apps Script page expects it, but over the data link.
+  function installShim(API, KEY) {
+    function call(fn, args) {
+      var body = JSON.stringify({ k: KEY, fn: fn, args: args });
+      var go = function () { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: body }); };
+      // One retry for reads, since Google sometimes drops the first call. Saves are left to the app's own waiting list.
+      var sent = fn === 'saveEntries' ? go() : go().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(go); });
+      return sent.then(function (r) { return r.json(); })
+        .then(function (d) { if (!d.ok) throw new Error(d.error || 'The sheet said no'); return d.result; });
+    }
+    function runner(ok, fail) {
+      return new Proxy({}, { get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+        if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+        if (name === 'withUserObject') return function () { return runner(ok, fail); };
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          call(String(name), args).then(function (r) { if (ok) ok(r); }, function (e) { if (fail) fail(e); });
+        };
+      } });
+    }
+    window.google = { script: { run: runner(null, null) } };
+  }
+
+  function show(html) {
+    var shim = '<script>(' + installShim.toString() + ')(' + JSON.stringify(API) + ',' + JSON.stringify(KEY).replace(/</g, '\\u003c') + ');<\/script>';
+    html = html.replace(/<head>/i, function () { return '<head>' + shim + HEAD; });
+    document.open(); document.write(html); document.close();
+  }
+
+  var cached = localStorage.getItem('msf_feeding_html');
+  var done = false;
+  var finish = function (html) { if (done) return; done = true; clearTimeout(timer); show(html); };
+  // Slow signal: open the saved copy; the newer one is kept for next time.
+  var timer = setTimeout(function () { if (cached) finish(cached); }, 8000);
+  var getHtml = function () { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: KEY, fn: 'html' }) }); };
+  getHtml().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(getHtml); })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.ok) throw new Error(d.error);
+      try { localStorage.setItem('msf_feeding_html', d.result); } catch (e) {}
+      finish(d.result);
+    })
+    .catch(function (err) {
+      if (done) return;
+      if (/bad key/.test(String(err && err.message))) { done = true; clearTimeout(timer); boot.textContent = 'This phone’s key isn’t right. Open the setup link again.'; }
+      else if (cached) finish(cached);
+      else { done = true; clearTimeout(timer); boot.textContent = 'Couldn’t reach the sheet, and the app hasn’t been loaded on this phone before. Try again where there’s signal.'; }
+    });
+})();
+</script>
+<noscript>The feeding app needs JavaScript.</noscript>
+</body>
+</html>
