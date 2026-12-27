@@ -2,6 +2,10 @@
    Counts: newest row on the DMI Counts tab dated today or earlier (written each morning by DairyComp Import).
    Target %: the "Target extra (%)" column on the Pens tab. Blank = no target shown for that pen. */
 function penTargets_(ss, tz, today) {
+  try { return readTargets_(ss, tz, today); } catch (e) { return null; }   // never block the feeder over this
+}
+
+function readTargets_(ss, tz, today) {
   const out = { countDate: '', counts: {}, pct: {} };
 
   const ps = ss.getSheetByName('Pens');
