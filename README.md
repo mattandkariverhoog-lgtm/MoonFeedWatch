@@ -17,3 +17,5 @@ Installable home-screen version of the feeding app: https://mattandkariverhoog-l
 It loads the live feeding app's own screen from the Feed Tracker's Apps Script, so deploying a new version there updates it too.
 It opens on any phone, whatever Google accounts are signed in. Set a device up once with `feeding/#key=KEY`; the key is
 never stored in this repo.
+
+Bagged minerals (salt, magnesium sulfate, magnesium oxide, Bovitec) show as pallet stacks; a full stack is 2 t.
